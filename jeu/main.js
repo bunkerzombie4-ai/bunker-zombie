@@ -154,7 +154,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 50",'#ffd23c',10); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 53",'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -262,22 +262,52 @@ function lobby(){
     text(VW/2,436,"Ton ami ouvre le jeu, choisit « Rejoindre avec un code » et tape ces 4 lettres.",'#ccc',13); }
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
+  if(launch) text(VW-12,6,"Version 53",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
-    if(button(VW/2+172,464,262,48,depart5?"Départ : manche 5":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
-    text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 5")+(manette?"  ·  touche X":""),'#ffd86a',12); }
+    if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
+    text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
   const go=launch&&(button(VW/2-160,464,320,48,lstep===3?"REPRENDRE":lstep===2?"PARTIR À L'AVENTURE":"LANCER LA SURVIE",true)||tap||m.ok);
   if(button(16,VH-52,110,38,"Retour",false)||m.back){ if(lstep&&lstep!==3){lstep=0;pick=0;click.hit=false;return;} leave();return;}
   if(go)begin();
 }
+let dernier='';try{dernier=localStorage.getItem('bz_trace')||'';localStorage.removeItem('bz_trace');}catch(e){}
+let traceVue='';
+function trace(e){ if(e===traceVue)return; traceVue=e; try{if(e)localStorage.setItem('bz_trace',e);else localStorage.removeItem('bz_trace');}catch(x){} }
+addEventListener('pagehide',()=>trace(''));
+/* console : un court ecran de chargement, qui prepare les images une par une */
+let sas=null;
+function ouvrirSas(){
+  const e=[()=>ground(W.mi)];
+  for(const n of ['zomb0','zomb1','zomb2','dog'])e.push(()=>A(n));
+  W.p.forEach((p,i)=>{for(const b of ['legs','hero0','dive'])e.push(()=>A(fe(b,p),HUE[i])); const g=cur(p); if(g)e.push(()=>A(fe('hero'+(WP[g.w].sheet||g.w),p),HUE[i]));});
+  sas={e,i:0,t:0};
+}
+function ecranSas(dt){
+  sas.t+=dt; if(sas.i<sas.e.length&&sas.t>.25+sas.i*.14)sas.e[sas.i++]();
+  barre(.15+.85*clamp(Math.min(sas.i/sas.e.length,sas.t/1.6),0,1),sas.i);
+  if(sas.i>=sas.e.length&&sas.t>1.6)sas=null;
+}
+/* console : on affiche d'abord la barre, et seulement ensuite on fait le gros travail */
+let depart=0;
+function barre(k,e){
+  G.fillStyle='#0c080a';G.fillRect(0,0,VW,VH);
+  text(VW/2,VH/2-50,"CHARGEMENT...",'#ffd23c',28);
+  box(VW/2-180,VH/2,360,18,9,'rgba(255,255,255,.08)','#ffd23c'); G.fillStyle='#ffd23c';G.fillRect(VW/2-176,VH/2+4,352*k,10);
+  text(VW/2,VH/2+36,"Nina prépare le terrain",'#9fe0ff',15); text(VW/2,VH/2+62,"étape "+(e||0),'#667',12);
+}
+function ecranDepart(){ barre(.15,0); if(++depart>6){depart=0;begin(true);} }
 let depart5=false; try{depart5=localStorage.getItem("bz_depart5")==="1";}catch(e){}
-function begin(){
+function begin(pret){
+  if(window.LITE&&pret!==true){ trace('0 appui'); libererPortraits(); depart=1; return; }
+  trace('1 lancement');
   if(!seats.length)seats=[{src:'kb'}];
   let players=seats.slice(0,4).map((s,i)=>{const p=newPlayer('seat'+i,"J"+(i+1));p.seat=i;return equiper(p,atoutsPlace(i));});
   if(net.host){ if(!compteDe(0))players[0].name="Hôte"; players=players.concat(guests().map((q,i)=>equiper(newPlayer(q.peer,"Ami "+(i+1)),q.presence.cp))).slice(0,4); }
   net.seen={}; net.game=(net.game||0)+1;
-  startGame(sel,players); if(depart5&&!reprise){W.round=4;W.depart=5;for(const p of players){p.pts=1500; p.guns=[newGun(7),p.guns[0]].filter(Boolean); p.sel=0; if(p.camo0>=0)p.guns[0].camo=p.camo0;}} if(window.LITE){libererPortraits();purge();} guide=null; if(reprise){reprendre(reprise);reprise=null;poserSurprises();} else if(!window.BZ_NOGUIDE)ouvrirGuide(); conseil=8; state='play'; paused=false; play('buy');
+  startGame(sel,players); if(depart5&&!reprise){W.round=5;W.depart=6;for(const p of players){p.pts=1500; p.guns=[newGun(7),p.guns[0]].filter(Boolean); p.sel=0; if(p.camo0>=0)p.guns[0].camo=p.camo0;}} if(window.LITE){libererPortraits();purge();} guide=null; if(reprise){reprendre(reprise);reprise=null;poserSurprises();} else if(!window.BZ_NOGUIDE)ouvrirGuide(); conseil=8; if(window.LITE)ouvrirSas(); else sas=null; state='play'; paused=false; play('buy');
 }
 function leave(){
+  trace('');
   if(net.room)net.room.presence({join:null,h:null,s:null,in:null,name:null});
   net.host=net.guest=false; net.hostPeer=null; if(PEER_MODE&&net.room){net.room.close();net.room=null;} net.announced=false; state='title'; sel=0; W=null; stopMusic(); nettoyer();
 }
@@ -512,6 +542,7 @@ function fenetreBrume(invite){
   if(q.arm<=0){ if(oui)repondreBrume(true); else if(non)repondreBrume(false); }
 }
 function game(dt){
+  if(sas){trace('2 chargement');ecranSas(dt);return;}
   joinPads(); if(state!=='play')return;
   if(net.host&&!W.over)for(const q of guests()){ if(W.p.some(p=>p.id===q.peer))continue; const old=W.p.findIndex(p=>p.gone&&p.seat===undefined); if(old<0&&W.p.length>=4)continue;
     const p=equiper(newPlayer(q.peer,"Ami "+(old<0?W.p.length:old)),q.presence.cp),a=alive()[0]||W.p[0];p.x=a.x;p.y=a.y;p.safe=3;if(old<0)W.p.push(p);else W.p[old]=p;delete net.seen[q.peer];say(p.name+" rejoint la partie","La horde devient plus forte",2.5);play('buy'); }
@@ -524,6 +555,7 @@ function game(dt){
   if(pause&&!guide&&!W.over&&performance.now()-pauseAt>1200){paused=!paused;psel=0;jk=false;kc=false;kbAttend=null;editerTactile(false);jsel=0;pauseAt=performance.now();}
   if(!paused&&!guide){stepWorld(inputs,dt); stepFx(dt); compterXP(W.p.filter(p=>p.seat!==undefined).map(p=>({p,place:p.seat})));}
   if(W.charge){ G.fillStyle='#0a0c10';G.fillRect(0,0,VW,VH); text(VW/2,VH/2-30,"Chargement de la zone...",'#9fe0ff',26); text(VW/2,VH/2+14,"Partie sauvegardée",'#8f8',14); }
+  else if(guide&&window.LITE){G.fillStyle='#0c080a';G.fillRect(0,0,VW,VH);}
   else if(W.travel){drawTravel();}
   else {
     const locals=W.p.filter(p=>p.seat!==undefined&&!p.gone);
@@ -536,6 +568,7 @@ function game(dt){
   dessinerAnnonce(dt);
   if(autoMsg>0&&!W.over){autoMsg-=dt; G.globalAlpha=clamp(Math.min(autoMsg,((autoLong?7:3.5)-autoMsg)*3),0,1); if(autoLong){box(VW/2-250,170,500,40,10,'rgba(8,10,8,.82)','#5c5');text(VW/2,174,"✔ Partie sauvegardée à chaque manche",'#8f8',14);text(VW/2,191,"Si le jeu se ferme, rien de grave : choisis « Reprendre ma partie »",'#fff',12);}
     else text(VW/2,VH-24,"✔ Partie sauvegardée",'#8f8',14); G.globalAlpha=1;}
+  if(!W.over)trace(guide?(guide.t<1.5?'3 atouts':'4 atouts et voix'):paused?'':'5 en jeu');
   if(guide){dessinGuide(dt);}
   else if(conseil>0&&!paused&&!W.over&&!W.ask&&!W.charge){conseil-=dt; G.globalAlpha=clamp(Math.min(conseil,(8-conseil)*3+.1),0,1);
     box(VW/2-300,VH-190,600,54,12,'rgba(10,8,14,.92)','#9fe0ff'); text(VW/2,VH-184,"Tactile, manette, clavier, vue, plein écran, voix...",'#fff',15); text(VW/2,VH-162,"tout se règle dans le menu PAUSE ("+(touchOn?"bouton pause":pads().length?"Start":"touche Échap")+")",'#9fe0ff',15); G.globalAlpha=1;}
@@ -620,6 +653,7 @@ function frame1(t){
   const dt=Math.min(.05,(t-prevT)/1000||.016); prevT=t; now+=dt;
   G.setTransform(cv.width/VW,0,0,cv.height/VH,0,0);
   if(loaded<IMGS.length+1){G.fillStyle='#0c080a';G.fillRect(0,0,VW,VH);text(VW/2,250,"Chargement... "+Math.round(loaded/(IMGS.length+1)*100)+" %",'#fff',22);}
+  else if(depart)ecranDepart();
   else if(state==='tuto')ecranTuto();
   else if(state==='demande')ecranDemande();
   else if(state==='perso')ecranPerso();

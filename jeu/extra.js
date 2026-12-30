@@ -60,7 +60,7 @@ let guide=null;
 function ouvrirGuide(){ guide={t:0,dit:false,histoire:W.mode===5}; }
 function dessinGuide(dt){
   if(!guide)return;
-  guide.t+=dt; if(!guide.dit&&guide.t>.3){guide.dit=true;play(guide.histoire?'g_av':'g_su');}
+  guide.t+=dt; if(!guide.dit&&guide.t>(window.LITE?1.5:.3)){guide.dit=true;play(guide.histoire?'g_av':'g_su');}
   const h=guide.histoire, X=VW/2-350, H=h?462:430, Y=(540-H)/2;
   G.fillStyle='rgba(4,3,8,.72)';G.fillRect(0,0,VW,VH);
   box(X,Y,700,H,16,'rgba(16,12,22,.97)','#ffd23c');

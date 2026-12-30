@@ -120,7 +120,9 @@ function demarche(p){
 let warm='';
 function prepare(){
   const key=W.mi+':'+W.p.map(p=>p.g?p.g.map(g=>g.w).join('.'):(cur(p)||{}).w).join(',');
-  if(key===warm)return; warm=key;
+  if(key===warm)return;
+  if(window.LITE){ if(guide)return; warm=key; const file=['zomb0','zomb1','zomb2','dog']; file.forEach((n,k)=>setTimeout(()=>{ if(W&&state==='play')A(n); },600+k*500)); return; }
+  warm=key;
   for(const n of ['zomb0','zomb1','zomb2','dog','zomb3','zomb10','chest0x','chest1x','chest0y','chest1y'])A(n);
   if(MAPS[W.mi].road)for(const k of [...MAPS[W.mi].mons,9])A('zomb'+k);
   W.p.forEach((p,i)=>{const g=cur(p);A(fe('hero0',p),HUE[i]);A(fe('legs',p),HUE[i]);A(fe('dive',p),HUE[i]);if(g)A(fe('hero'+(WP[g.w].sheet||g.w),p),HUE[i]);});

@@ -117,7 +117,7 @@ function audioStart(){
   try{actx=window.LITE?new AC({sampleRate:24000}):new AC();}catch(e){try{actx=new AC();}catch(e2){return;}}
   mbus=actx.createGain(); sbus=actx.createGain(); sbus.gain.value=sLevel; mbus.connect(actx.destination); sbus.connect(actx.destination);
   vbus=actx.createDynamicsCompressor(); vbus.threshold.value=-8; vbus.ratio.value=8; vbus.connect(actx.destination);
-  for(const n of SNDS)if(!isLong(n)&&!tard(n))load(n);
+  if(!window.LITE)for(const n of SNDS)if(!isLong(n)&&!tard(n))load(n);   /* console : chaque son au premier usage */
   load(track);
 }
 let wantMusic=false,track='m_title',mgain=null;
@@ -162,7 +162,7 @@ let voixOff=false; try{voixOff=localStorage.getItem("bz_voix")==="0";}catch(e){}
 function play(n,gap){
   bonusFx(n);
   if(muted||!actx||(voixOff&&n.startsWith("h_")))return;
-  if(!bufs[n]){ if(tard(n)){voulu[n]=performance.now();load(n);} return; }
+  if(!bufs[n]){ if(window.LITE||tard(n)){voulu[n]=performance.now();load(n);} return; }
   const t=actx.currentTime;
   if(last[n]!==undefined&&t-last[n]<(gap||.04))return; last[n]=t;
   const s=actx.createBufferSource(); s.buffer=bufs[n];
