@@ -132,6 +132,16 @@ function pictoDe(t){
   return 'main';
 }
 let pictoVu='main';
+const bulles={};
+function bulle(p,x,y){
+  const k=pictoDe(p.prompt); let i=bulles[k];
+  if(!i){ let s=PICTOS[k]; if(!s.includes('xmlns'))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'); i=bulles[k]=new Image(); i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace('<svg','<svg width="96" height="96"')); }
+  const manette=pads().length||XBOX, b=Math.sin(now*5)*2; y+=b;
+  box(x-34,y-24,68,44,12,'rgba(10,8,14,.92)','#9fe0ff');
+  G.fillStyle='rgba(10,8,14,.92)';G.beginPath();G.moveTo(x-7,y+19);G.lineTo(x+7,y+19);G.lineTo(x,y+28);G.closePath();G.fill();
+  if(i.complete&&i.width)G.drawImage(i,x-31,y-19,34,34);
+  disc(x+17,y-2,11,11,manette?'#2e9e3a':'#3a4658'); text(x+17,y-10,manette?"A":nomTouche(KB.use),'#fff',14);
+}
 setInterval(()=>{
   document.body.classList.toggle('guide',!!guide&&state==='play');
   if(!document.body.classList.contains('touch')||!W||state!=='play')return;

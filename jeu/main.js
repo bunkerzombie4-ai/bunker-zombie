@@ -154,7 +154,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 53",'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 57"+(window.ECO?" · mode Xbox allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -262,12 +262,13 @@ function lobby(){
     text(VW/2,436,"Ton ami ouvre le jeu, choisit « Rejoindre avec un code » et tape ces 4 lettres.",'#ccc',13); }
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
-  if(launch) text(VW-12,6,"Version 53",'#ffd23c',12,'right');
+  if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
+  if(launch) text(VW-12,6,"Version 57",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
   const go=launch&&(button(VW/2-160,464,320,48,lstep===3?"REPRENDRE":lstep===2?"PARTIR À L'AVENTURE":"LANCER LA SURVIE",true)||tap||m.ok);
-  if(button(16,VH-52,110,38,"Retour",false)||m.back){ if(lstep&&lstep!==3){lstep=0;pick=0;click.hit=false;return;} leave();return;}
+  if(button(16,VH-52,110,38,"Retour",false)||m.back){ if(lstep&&lstep!==3){trace('');lstep=0;pick=0;click.hit=false;return;} leave();return;}
   if(go)begin();
 }
 let dernier='';try{dernier=localStorage.getItem('bz_trace')||'';localStorage.removeItem('bz_trace');}catch(e){}
@@ -486,12 +487,16 @@ function joinPads(){
     if(seats.some(s=>s.src===gp.index))continue;
     const i=readPad(gp); if(!(i.any||i.pStart||i.fire||Math.hypot(i.mx,i.my)>.6))continue;
     if(seats[0]&&seats[0].src==='kb'&&!kbUsed){seats[0].src=gp.index;continue;}
+    /* une manette s'est eteinte (piles) : la nouvelle reprend son joueur */
+    const perdu=seats.findIndex(s=>typeof s.src==='number'&&!pads().some(q=>q.index===s.src));
+    if(perdu>=0){ seats[perdu].src=gp.index; const q=W.p.find(p=>p.seat===perdu); say((q?q.name:"Joueur "+(perdu+1))+" : manette retrouvée","",2); play('buy'); return; }
     if(W.p.length>=4||W.over)continue;
     seats.push({src:gp.index});
     const p=newPlayer('seat'+(seats.length-1),"J"+(W.p.length+1)); p.seat=seats.length-1; equiper(p,atoutsPlace(p.seat));
     const q=alive()[0]||W.p[0]; p.x=q.x;p.y=q.y;p.safe=3; W.p.push(p); say(p.name+" rejoint la partie","La horde devient plus forte",2.5); play('buy');
     /* la partie attend pendant qu'il choisit son compte et son personnage */
     const i2=p.seat; demander(i2,()=>{ p.name="J"+(W.p.indexOf(p)+1); equiper(p,atoutsPlace(i2)); if(W.suivi)delete W.suivi[p.id]; state='play'; pauseAt=performance.now(); });
+    demande.arrivee=true;
     return;
   }
 }
@@ -505,13 +510,15 @@ function over(){
 }
 function fenetreFromage(){
   const f=W.fro; if(!f||!(f.t>0))return;
-  const x=VW/2-270,y=150; G.globalAlpha=clamp(Math.min(f.t,(10-f.t)*4+.2),0,1);
-  box(x,y,540,104,14,'rgba(14,10,8,.94)','#ffd23c');
+  const x=VW/2-270,y=150; G.globalAlpha=clamp((f.age===undefined?1:f.age*4)+.2,0,1);
+  G.fillStyle='rgba(0,0,0,.55)';G.fillRect(0,0,VW,VH);
+  box(x,y,540,140,14,'rgba(14,10,8,.94)','#ffd23c');
   const ic=wicon(14); if(ic&&ic.width)G.drawImage(ic,x+10,y+26,110,50);
   const cx=x+328, comment=touchOn?"Touche le bouton FROMAGE (le petit fromage jaune)":pads().length||XBOX?"Manette : appuie sur le stick droit (ou croix HAUT)":"Clavier : appuie sur la touche "+nomTouche(KB.cheese);
   text(cx,y+10,"SUPER FROMAGE débloqué par "+f.qui+" !",'#ffd23c',18);
   text(cx,y+42,comment,'#fff',15);
   text(cx,y+68,"Tu gardes tes grenades · MUNITIONS MAX le redonne",'#bfe8a0',13);
+  text(VW/2,y+106,"Jeu en pause  ·  "+(touchOn?"touche ACTION":pads().length||XBOX?"appuie sur (A)":"appuie sur "+nomTouche(KB.use))+" pour continuer",'#9fe0ff',16);
   G.globalAlpha=1;
 }
 let lrPrev=0, pauseAt=0, psel=0, udPrev=0, jk=false, jsel=0, kc=false;
@@ -639,11 +646,12 @@ document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fulls
 addEventListener('gamepadconnected',()=>{touchOn=false;document.body.classList.remove('touch');});
 
 /* ---------- boucle ---------- */
-function fit(){VW=Math.max(960,Math.min(1300,Math.round(540*innerWidth/Math.max(1,innerHeight))));const s=Math.min(innerWidth/VW,innerHeight/VH),d=Math.min(1.5,devicePixelRatio||1,(window.LITE||(typeof Q==='number'&&Q<2)?960:1280)/(VW*s));cv.width=Math.round(VW*s*d);cv.height=Math.round(VH*s*d);cv.style.width=VW*s+'px';cv.style.height=VH*s+'px';}
+function fit(){VW=Math.max(960,Math.min(1300,Math.round(540*innerWidth/Math.max(1,innerHeight))));const s=Math.min(innerWidth/VW,innerHeight/VH),d=Math.min(1.5,devicePixelRatio||1,window.ECO?768/(VW*s):9,(window.LITE||(typeof Q==='number'&&Q<2)?960:1280)/(VW*s));cv.width=Math.round(VW*s*d);cv.height=Math.round(VH*s*d);cv.style.width=VW*s+'px';cv.style.height=VH*s+'px';}
 addEventListener('resize',fit);fit();
 let prevT=0;
 function frame(t){
   requestAnimationFrame(frame);
+  if(window.ECO&&t-prevT<30)return;   /* console : 30 images par seconde */
   try{frame1(t);}catch(e){console.error(e);G.filter='none';G.globalAlpha=1;G.globalCompositeOperation='source-over';for(const k in kp)delete kp[k]; T.p={}; click.hit=false;}
 }
 function frame1(t){

@@ -86,7 +86,7 @@ function dessinNoel(mi,add,vw,vh){
 /* les flocons, par-dessus tout */
 const flocons=[];
 function neige(){
-  if(!flocons.length)for(let i=0;i<(window.LITE?35:110);i++)flocons.push({x:(i*977%997)/997,y:(i*613%991)/991,r:1+(i%4)*.6,v:.035+(i%7)*.008,p:i});
+  if(!flocons.length)for(let i=0;i<(window.ECO?12:(window.LITE?35:110));i++)flocons.push({x:(i*977%997)/997,y:(i*613%991)/991,r:1+(i%4)*.6,v:.035+(i%7)*.008,p:i});
   G.fillStyle='rgba(245,249,255,.85)';G.beginPath();
   for(const f of flocons){const y=((f.y+now*f.v)%1)*(VH+10)-5,x=(((f.x+Math.sin(now*.7+f.p)*.012+now*.008)%1)+1)%1*VW;G.moveTo(x+f.r,y);G.arc(x,y,f.r,0,7);}
   G.fill();

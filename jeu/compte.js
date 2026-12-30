@@ -142,13 +142,15 @@ function ouvrirCompte(){state='compte';cpPlace=0;cpSel=0;cpMsg="";click.hit=fals
 /* « se connecter ou continuer sans compte » : au lancement et pour chaque joueur qui arrive */
 const demande={i:0,sel:0,fin:null};
 const demandes=new Set();
-function demander(i,fin){demandes.add(i);Object.assign(demande,{i,sel:0,fin});state='demande';cpMsg="";click.hit=false;kp.Enter=kp.Space=false;const c=compteDe(i);if(c)synchro(c);}
+function demander(i,fin){demandes.add(i);Object.assign(demande,{i,sel:0,fin,arrivee:false});state='demande';cpMsg="";click.hit=false;kp.Enter=kp.Space=false;const c=compteDe(i);if(c)synchro(c);}
 function ecranDemande(){
   const m=menuInput(); titleBg(); const i=demande.i, c=compteDe(i);
   const acts=c?[["ok","CONTINUER : "+c.n+" (niv. "+niveau(c.xp||0)+")"],["autre","Changer de compte"],["sans","Continuer sans compte"]]:[["autre","SE CONNECTER / CRÉER UN COMPTE"],["sans","Continuer sans compte"]];
   if(c&&c.pris)acts.unshift(["renom","CHANGER MON PSEUDO (déjà pris)"]);
+  /* une manette qui arrive en cours de partie peut reprendre un joueur deja la */
+  if(demande.arrivee&&W&&i===seats.length-1) W.p.forEach(p=>{ if(p.seat!==undefined&&p.seat!==i&&!p.gone)acts.push(["prendre"+p.seat,"REPRENDRE "+p.name.toUpperCase()+" (ma manette)"]); });
   acts.push(["fs",document.fullscreenElement?"Quitter le plein écran":"⛶  Plein écran"]);
-  const pas=acts.length>4?48:54; box(VW/2-230,212,460,86+acts.length*pas,16,'rgba(10,8,14,.93)','#ffd23c');
+  const pas=acts.length>5?40:acts.length>4?48:54; box(VW/2-230,212,460,86+acts.length*pas,16,'rgba(10,8,14,.93)','#ffd23c');
   text(VW/2,226,"JOUEUR "+(i+1),PCOL[i],28); text(VW/2,262,c&&c.pris?PRIS+" : "+c.n:"Avec un compte : XP, niveaux, récompenses et sauvegarde.",c&&c.pris?'#f99':'#cfc6d6',13);
   if(m.up)demande.sel=(demande.sel+acts.length-1)%acts.length; if(m.dn)demande.sel=(demande.sel+1)%acts.length;
   const ok=(kp.Enter||m.a||kp.Space)?demande.sel:-1;
@@ -157,6 +159,7 @@ function ecranDemande(){
   if(XBOX&&button(16,VH-50,170,34,"Aide Xbox",false)){click.hit=false;ouvrirTuto(()=>demander(i,demande.fin));return;}
   if(fait===null)return;
   click.hit=false; kp.Enter=kp.Space=false;
+  if(fait.startsWith('prendre')){ const s=+fait.slice(7), k=W.p.findIndex(p=>p.seat===i); seats[s].src=seats[i].src; seats.splice(i,1); if(k>=0)W.p.splice(k,1); demandes.delete(i); demande.arrivee=false; W.msg=null; state='play'; pauseAt=performance.now(); return; }
   if(fait==='fs')toggleFs();
   else if(fait==='renom')ouvrirRenom(i,()=>demander(i,demande.fin));
   else if(fait==='ok')ouvrirPerso(i,demande.fin);
@@ -415,7 +418,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 53",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 57",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];

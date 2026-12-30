@@ -3,7 +3,7 @@
 const N=40,CELL=64,C=0.70711*1.36,SE=0.5196;
 let VW=960,VH=540;
 const EXT=0,FLOOR=1,WALL=2,WINDOW=3,DOOR=4,OBJ=5;
-const cv=document.getElementById('cv'),G=cv.getContext('2d');
+const cv=document.getElementById('cv'),G=cv.getContext('2d',window.ECO?{willReadFrequently:true}:undefined);   /* console : dessin sans la puce graphique */
 const rand=(a,b)=>a+Math.random()*(b-a), irand=n=>Math.floor(Math.random()*n), clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
 const dir8=a=>((Math.floor(a/(Math.PI/4)+.5)%8)+8)%8;
@@ -494,7 +494,8 @@ function takeItem(it,p){
 const cur=p=>p.guns[p.sel];
 function giveGun(p,g){
   if(p.guns.length<2){p.guns.push(g);p.sel=p.guns.length-1;}
-  else { W.ground.push({x:p.x,y:p.y,g:p.guns[p.sel],t:15}); p.guns[p.sel]=g; }   /* l'ancienne reste 15 s au sol */
+  else { let x=p.x-Math.cos(p.a||0)*75,y=p.y-Math.sin(p.a||0)*75; if(tileAt(Math.floor(x/CELL),Math.floor(y/CELL))!==FLOOR){x=p.x;y=p.y;}
+    W.ground.push({x,y,g:p.guns[p.sel],t:15}); p.guns[p.sel]=g; }   /* l'ancienne reste 15 s au sol */
   p.cd=.3; }
 const hasGun=(p,w)=>p.guns.find(g=>g.w===w);
 function reload(p){ const g=cur(p); if(!g||g.rl>0||g.m>=magOf(g)||g.res<=0)return; g.rl=g.rlMax=WP[g.w].rel*lvl(p,3,[.5,.38,.27]); sfx("recharge"); hero("h_reload",.25,p); }
@@ -546,7 +547,7 @@ function grenade(p){
   p.gren--; W.gr.push({sx:p.x,sy:p.y,tx,ty,t:0,p:W.p.indexOf(p)}); sfx("knife");
 }
 /* le super fromage : en plus des grenades ; une fois trouve, MUNITIONS MAX le rend */
-function donnerFromage(p){ if(!p.from)W.fro={t:10,n:(W.fro?W.fro.n:0)+1,qui:p.name}; p.from=true; p.cheese=Math.min(3,p.cheese+2); }
+function donnerFromage(p){ if(!p.from)W.fro={t:10,age:0,n:(W.fro?W.fro.n:0)+1,qui:p.name}; p.from=true; p.cheese=Math.min(3,p.cheese+2); }
 function rendreFromage(){ for(const q of W.p)if(!q.gone&&q.from)q.cheese=Math.max(q.cheese,2); }
 function lancerFromage(p){
   if(p.cheese>0&&!W.cheese){
@@ -627,7 +628,8 @@ function offers(p){
   }
   if(!best)for(const [x,y] of m.wins){const i=y*N+x; if(z.boards[i]<6)off(x,y,90,"Réparer (maintenir)",()=>{ if(p.rep>0)return; p.rep=.5; z.boards[i]++; sfx("board"); if(p.repPts<200){const g=Math.min(10,200-p.repPts);p.repPts+=g;award(p,W.dbl>0?g/2:g);} },true);}
   z.bears.forEach((b,k)=>{ if(!(z.bg>>k&1))off(b.x/CELL-.5,b.y/CELL-.5,98,"Ramasser l'ourson caché",()=>findBear(k)); });
-  for(const q of W.ground)off(q.x/CELL-.5,q.y/CELL-.5,54,"Ramasser "+nameOf(q.g),()=>{ const i=W.ground.indexOf(q); if(i<0)return; const h=hasGun(p,q.g.w); if(h){h.res=Math.min(resOf(h),h.res+q.g.res+q.g.m);W.ground.splice(i,1);} else {W.ground.splice(i,1);giveGun(p,q.g);} sfx("buy"); });
+  const devantBoite=best&&/^(Boîte|Prendre : )/.test(best.label);
+  for(const q of W.ground)if(!devantBoite)off(q.x/CELL-.5,q.y/CELL-.5,54,"Ramasser "+nameOf(q.g),()=>{ const i=W.ground.indexOf(q); if(i<0)return; const h=hasGun(p,q.g.w); if(h){h.res=Math.min(resOf(h),h.res+q.g.res+q.g.m);W.ground.splice(i,1);} else {W.ground.splice(i,1);giveGun(p,q.g);} sfx("buy"); });
   questOffers(p,off);
   return best;
 }
@@ -821,9 +823,11 @@ function stepWorld(inputs,dt){
   if(W.ask){stepAsk(inputs,dt); if(W.go)doTravel(); return;}
   W.t+=dt;
   for(const v of later){v.t-=dt; if(v.t<=0)sfx(v.n);} later=later.filter(v=>v.t>0);
-  heroNext-=dt; if(W.fro&&W.fro.t>0)W.fro.t-=dt;
+  heroNext-=dt; 
   if(W.msg&&W.msg[2]>0)W.msg[2]-=dt;
   if(W.over){W.over+=dt;return;}
+  /* fenetre du super fromage : tout s'arrete jusqu'a (A), avec un court delai pour ne pas la fermer en mitraillant */
+  if(W.fro&&W.fro.t>0){ W.fro.age=(W.fro.age||0)+dt; if(W.fro.age>.8&&inputs.some(i=>i&&i.pUse))W.fro.t=0; return; }
   if(W.travel){ stepVoice(dt); W.travel.t+=dt; stepBus(inputs,dt); if(W.travel&&W.travel.t>TRAVEL){const to=W.travel.to,boue=W.travel.boue;W.travel=null;busRevive(); if(boue)entrerMarais(to); else {enterZone(to);W.spawn=3;say(MAPS[to].name,"Terminus !",3);arriveTalk();} } return; }
   flowT-=dt; if(!flow||flowT<=0){bfs();flowT=.2;}
   inputs=stepVote(inputs,dt);
