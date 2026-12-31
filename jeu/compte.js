@@ -156,7 +156,7 @@ function ecranDemande(){
   const ok=(kp.Enter||m.a||kp.Space)?demande.sel:-1;
   let fait=null; acts.forEach((a,n)=>{if(button(VW/2-200,288+n*pas,400,pas-8,a[1],demande.sel===n)||ok===n)fait=a[0];});
   if(fsMsg)text(VW/2,VH-52,fsMsg,'#ffd86a',13);
-  if(XBOX&&button(16,VH-50,170,34,"Aide Xbox",false)){click.hit=false;ouvrirTuto(()=>demander(i,demande.fin));return;}
+  if(XBOX&&button(16,VH-50,170,34,"Aide console",false)){click.hit=false;ouvrirTuto(()=>demander(i,demande.fin));return;}
   if(fait===null)return;
   click.hit=false; kp.Enter=kp.Space=false;
   if(fait.startsWith('prendre')){ const s=+fait.slice(7), k=W.p.findIndex(p=>p.seat===i); seats[s].src=seats[i].src; seats.splice(i,1); if(k>=0)W.p.splice(k,1); demandes.delete(i); demande.arrivee=false; W.msg=null; state='play'; pauseAt=performance.now(); return; }
@@ -347,8 +347,10 @@ function instantane(){
   const zones={};
   for(const k in W.zones){const z=W.zones[k]; if(MAPS[k].road)continue;
     zones[k]={pw:z.power,d:z.doors.map(d=>d.open?1:0),b:MAPS[k].wins.map(w=>z.boards[w[1]*N+w[0]]),bx:[z.box.i,z.box.uses,z.box.max],f:z.found,lz:!!z.lz,bg:z.bg,dc:z.dc};}
+  /* une arme restée dans la Forge est rendue à son propriétaire dans la sauvegarde */
+  const forge=(p,i)=>{const g=Object.values(W.zones).map(z=>z.forge).filter(f=>f.st>0&&f.g&&f.owner===i).map(f=>f.g); return p.guns.concat(g).slice(-2);};
   return {v:1,id:W.id||(W.id=W.seed+'-'+Date.now()),mode:W.mode,mi,round:Math.max(1,fini?W.round+1:W.round),pieces:W.pieces,secret:W.secret,q:W.q,said:W.said||{},zones,
-    p:W.p.filter(p=>!p.gone).map(p=>({n:p.name,seat:p.seat,pts:p.pts,guns:p.guns,sel:p.sel,perks:p.down>0||p.dead?[0,0,0,0,0]:p.perks,gren:p.gren,cheese:p.cheese,from:p.from,kills:p.kills,revives:p.revives}))};
+    p:W.p.map((p,i)=>[p,i]).filter(([p])=>!p.gone).map(([p,i])=>({n:p.name,seat:p.seat,pts:p.pts,guns:forge(p,i),sel:Math.min(p.sel,Math.max(0,forge(p,i).length-1)),perks:p.down>0||p.dead?[0,0,0,0,0]:p.perks,gren:p.gren,cheese:p.cheese,from:p.from,kills:p.kills,revives:p.revives}))};
 }
 function sauverPartie(){
   const s=JSON.stringify(instantane()), qui=W.p.filter(p=>p.seat!==undefined).map(p=>compteDe(p.seat)).filter(Boolean);
@@ -388,7 +390,7 @@ function reprendre(s){
   say("PARTIE REPRISE","Manche "+romain(s.round)+" · "+MAPS[s.mi].name,4);
 }
 
-/* ---------- Xbox : le tuto « son, manette, plein écran » ---------- */
+/* ---------- console : le tuto « son, manette, plein écran » ---------- */
 const tuto={son:false,sel:0,fin:null};
 function ouvrirTuto(fin){Object.assign(tuto,{son:false,sel:0,fin});state='tuto';click.hit=false;}
 function fleche(x,y,k){G.save();G.translate(x,y);G.scale(k,k);G.beginPath();G.moveTo(0,0);G.lineTo(0,26);G.lineTo(7,20);G.lineTo(12,31);G.lineTo(17,29);G.lineTo(12,18);G.lineTo(21,18);G.closePath();G.fillStyle='#fff';G.fill();G.lineWidth=2;G.strokeStyle='#111';G.stroke();G.restore();}
@@ -399,12 +401,12 @@ function ecranTuto(){
   if(manette&&pads().length)tuto.son=true;
   const plein=!!document.fullscreenElement;
   const etape=!tuto.son?0:!manette?1:2, blink=.5+Math.sin(now*5)*.5;
-  text(VW/2,22,"SUR XBOX : 3 ÉTAPES AVANT DE JOUER",'#ffd23c',30);
+  text(VW/2,22,"NAVIGATEUR SUR CONSOLE : 3 ÉTAPES",'#ffd23c',30);
   const T3=[["1 · LE SON","Curseur sur le jeu,","appuie sur  A"],["2 · LA MANETTE"],["3 · PLEIN ÉCRAN","Avec la manette,","choisis le bouton et A"]];
   T3.forEach((t,i)=>{const x=36+i*303,y=76,w=282,fait=i===0?tuto.son:i===1?manette:plein,on=i===etape&&!fait;
     box(x,y,w,318,14,'rgba(16,12,22,.96)',fait?'#5f6':on?'#ffd23c':'#554'); if(on){G.lineWidth=4;G.strokeStyle='rgba(255,210,60,'+(.4+blink*.6)+')';G.stroke();}
     text(x+w/2,y+14,t[0],fait?'#8f8':on?'#ffd23c':'#cfc6d6',20); if(i!==1){text(x+w/2,y+48,t[1],'#fff',15); text(x+w/2,y+70,t[2],'#fff',17);}
-    else ["Curseur sur la zone blanche","à côté du jeu, maintiens  ☰,","choisis « Utiliser les contrôles","de jeu » et valide avec  A"].forEach((l,k)=>text(x+w/2,y+40+k*18,l,'#fff',14));
+    else ["Appuie sur un bouton. Curseur","encore là ? Zone blanche à côté,","maintiens  ☰ , « Utiliser les","contrôles de jeu », puis  A"].forEach((l,k)=>text(x+w/2,y+40+k*18,l,'#fff',14));
     const sx=x+26,sy=y+108;
     if(i===0){ box(sx,sy,230,140,6,'#eceaf0','#999'); if(img.tuto.width)G.drawImage(img.tuto,sx+22,sy+8,186,105);
       fleche(sx+128+blink*6,sy+66+blink*6,1.3); disc(sx+190,sy+118,15,15,'#2fa33a'); text(sx+190,sy+109,"A",'#fff',17);}
@@ -418,7 +420,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 57",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 59",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];

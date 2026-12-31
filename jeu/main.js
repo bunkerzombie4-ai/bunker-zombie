@@ -38,7 +38,9 @@ function readKeys(){
 /* tactile */
 let touchOn=false; const T={mx:0,my:0,fire:false,use:false,p:{}};
 const tb=document.getElementById('touch'),stick=document.getElementById('stick'),knob=document.getElementById('knob');
-const XBOX=/Xbox/i.test(navigator.userAgent);
+const XBOX=/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent); /* toutes les consoles, depuis leur navigateur */
+/* Edge sur Xbox : apres le premier clic (qui debloque le son), la manette va droit au jeu, sans maintenir le bouton menu */
+function modeManette(){ if(XBOX&&'gamepadInputEmulation' in navigator)try{navigator.gamepadInputEmulation='gamepad';}catch(e){} }
 let padAt=-1e9;
 function padWake(){
   for(const gp of pads()){ if(gp.buttons.some(b=>b.pressed||b.value>.4)||Array.from(gp.axes).slice(0,4).some(a=>Math.abs(a)>.5)){ padAt=performance.now(); MS.on=MS.fire=false; freeKeys();
@@ -70,7 +72,7 @@ const net={room:null,available:null,host:false,guest:false,hostPeer:null,seq:0,s
 const click={x:0,y:0,hit:false};
 cv.tabIndex=0; cv.style.outline='none';
 cv.addEventListener('pointerdown',e=>{if(!XBOX)try{window.focus();cv.focus({preventScroll:true});}catch(_){}
-  const r=cv.getBoundingClientRect(),s=Math.min(r.width/VW,r.height/VH);click.x=(e.clientX-r.left-(r.width-VW*s)/2)/s;click.y=(e.clientY-r.top-(r.height-VH*s)/2)/s;click.hit=true;audioStart();});
+  const r=cv.getBoundingClientRect(),s=Math.min(r.width/VW,r.height/VH);click.x=(e.clientX-r.left-(r.width-VW*s)/2)/s;click.y=(e.clientY-r.top-(r.height-VH*s)/2)/s;click.hit=true;audioStart();modeManette();});
 function button(x,y,w,h,label,on,sub){
   G.fillStyle=on?'#a8201a':'rgba(20,16,20,.85)';G.fillRect(x,y,w,h);G.strokeStyle=on?'#ffd23c':'#554';G.lineWidth=2;G.strokeRect(x,y,w,h);
   text(x+w/2,y+(sub?8:h/2-10),label,'#fff',19); if(sub)text(x+w/2,y+h-24,sub,'#bbb',12);
@@ -137,7 +139,7 @@ function titleBg(){
 function title(){
   const m=menuInput(); titleBg();
   const opts=[["JOUER SUR CET ÉCRAN","Aventure ou Survie · 1 à 4 joueurs"],["CRÉER UNE PARTIE EN LIGNE","Chacun son appareil, avec un compte Claude"],["REJOINDRE UNE PARTIE","La partie créée par un ami"]];
-  if(PEER_MODE){opts[1]=["CRÉER UNE PARTIE EN LIGNE","Tu héberges et tu donnes un code de 4 lettres"];opts[2]=["REJOINDRE AVEC UN CODE","Xbox, mobile ou PC : tous ensemble"];}
+  if(PEER_MODE){opts[1]=["CRÉER UNE PARTIE EN LIGNE","Tu héberges et tu donnes un code de 4 lettres"];opts[2]=["REJOINDRE AVEC UN CODE","Console, mobile ou PC : tous ensemble"];}
   else if(!window.claude)opts.length=1;
   const moi=compteDe(0); opts.push(["COMPTE & CLASSEMENT",moi?moi.n+" · niveau "+niveau(moi.xp||0):"Personnage, niveaux, récompenses",1]);
   const garde=partieAReprendre(moi); if(garde)opts.unshift(["REPRENDRE MA PARTIE",MNAMES[garde.mode]+" · manche "+garde.round+" · rien n'est perdu",2]);
@@ -154,14 +156,14 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 57"+(window.ECO?" · mode Xbox allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 59"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
   if(go===1){ if(netOk()){net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0;} }
   if(go===2){ if(netOk()){net.guest=true;net.host=false;net.hostPeer=null;seats=[{src:m.src!==null?m.src:'kb'}];state='join';net.room.presence({join:1,name:"Invité",cp:atoutsPlace(0)});} }
   if(netMsg)text(VW/2,462,netMsg,'#f88',15);
-  if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&button(VW-150,100,126,30,"Aide Xbox",false)){click.hit=false;ouvrirTuto(()=>{state='title';sel=0;});return;}
+  if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&button(VW-150,100,126,30,"Aide console",false)){click.hit=false;ouvrirTuto(()=>{state='title';sel=0;});return;}
   if(button(VW-150,62,106,30,"Touches",false)){ if(touchOn)editerTactile(true); else {state="keys";kbSel=0;go=-1;} click.hit=false; }
   if(XBOX)padHint(VH-70);
 }
@@ -215,7 +217,7 @@ function padHint(y){
   if(padAt>0&&performance.now()>hintUntil)return false;
   const a=1;
   box(VW/2-390,y,780,34,10,'rgba(16,110,16,.95)','#7dff7d'); G.globalAlpha=a; G.lineWidth=2.5;G.strokeStyle='#eaffea';G.stroke(); G.globalAlpha=1;
-  text(VW/2,y+3,"XBOX : curseur sur la zone blanche à côté du jeu, maintiens ☰, choisis les commandes de jeu",'#fff',13);
+  text(VW/2,y+3,"CONSOLE : curseur sur la zone blanche à côté du jeu, maintiens ☰, choisis les commandes de jeu",'#fff',13);
   text(VW/2,y+19,"Ensuite, pour le plein écran : en jeu, menu Pause puis « Plein écran »",'#eaffea',13);
   return true;
 }
@@ -263,7 +265,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 57",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 59",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -500,6 +502,7 @@ function joinPads(){
     return;
   }
 }
+let finSel=0;
 function over(){
   G.fillStyle='rgba(20,0,0,'+clamp((W.over||1)*.5,0,.85)+')';G.fillRect(0,0,VW,VH);
   text(VW/2,120,W.win?"EXTRACTION RÉUSSIE !":"PARTIE TERMINÉE",W.win?'#ffd23c':'#e8261c',46);
@@ -581,7 +584,9 @@ function game(dt){
     box(VW/2-300,VH-190,600,54,12,'rgba(10,8,14,.92)','#9fe0ff'); text(VW/2,VH-184,"Tactile, manette, clavier, vue, plein écran, voix...",'#fff',15); text(VW/2,VH-162,"tout se règle dans le menu PAUSE ("+(touchOn?"bouton pause":pads().length?"Start":"touche Échap")+")",'#9fe0ff',15); G.globalAlpha=1;}
   if(W.over>.5&&W.id)oublierPartie();
   if(net.host){ net.sent-=dt; if(net.sent<=0){net.sent=.07; net.room.presence({h:1,s:encode()}).catch(()=>{});} }
-  if(W.over){ over(); if(W.over>2){ const m=menuInput(); if(button(VW/2-220,380,200,48,"REJOUER",true)||m.ok){sel=W.mode;nettoyer();begin();} else if(button(VW/2+20,380,200,48,"MENU",false)||m.back)leave(); } }
+  if(W.over){ over(); if(W.over>2){ const m=menuInput(); if(m.left)finSel=0; if(m.right)finSel=1;
+      /* le couteau (B) ne quitte plus : il faut choisir MENU puis valider */
+      if(button(VW/2-220,380,200,48,"REJOUER",finSel===0)||(m.ok&&finSel===0)){sel=W.mode;nettoyer();begin();} else if(button(VW/2+20,380,200,48,"MENU",finSel===1)||(m.ok&&finSel===1)||kp.Escape)leave(); } else finSel=0; }
   else if(paused){
     G.fillStyle=jk?'rgba(0,0,0,.85)':'rgba(0,0,0,.65)';G.fillRect(0,0,VW,VH);
     const m=menuInput(), ud=m.up?-1:(m.dn?1:0);
@@ -613,7 +618,7 @@ function game(dt){
     if(bt(9,D1,410,300,36,"Quitter sans sauvegarder",undefined,'#ffb0a0')){psel=0;leave();}
     if(!touchOn){
     box(VW/2-330,478,660,34,10,'rgba(16,110,16,.97)','#7dff7d');
-    text(VW/2,481,"XBOX : curseur sur la zone blanche à côté du jeu, maintiens ☰, choisis les commandes de jeu",'#fff',13);
+    text(VW/2,481,"CONSOLE : curseur sur la zone blanche à côté du jeu, maintiens ☰, choisis les commandes de jeu",'#fff',13);
     text(VW/2,497,"Ensuite, mets le plein écran avec « Plein écran » dans ce menu",'#eaffea',13);
     }
     if(fsMsg)text(VW/2,520,fsMsg,'#ffd86a',13);

@@ -8,7 +8,7 @@ function newTravel(to){ return {t:0,to,z:[],r:W.p.map((p,i)=>({x:340+i*85,d:1,cd
 /* on peut tomber du bus : on revient a l'arrivee ; si tout le monde tombe, c'est perdu */
 function busDeath(p){
   if(p.perks[0]){say("SECOND SOUFFLE !",p.name+" reste accroché au bus",2.5);p.perks=[0,0,0,0,0];p.hp=100;sfx("perk0");voice(sienne("h_revive",p),.4);return;}
-  p.hp=0;p.dead=true;sfx("boom");
+  p.hp=0;p.dead=true;p.selfRev=0;sfx("boom");
   if(riders().length)say(p.name+" est tombé du bus","Retour à l'arrivée",3);
 }
 function busRevive(){
@@ -16,8 +16,9 @@ function busRevive(){
 }
 function stepBus(inputs,dt){
   const T=W.travel; if(!T.r)return;
+  while(T.r.length<W.p.length)T.r.push({x:340+T.r.length*85,d:1,cd:0,knife:0,fire:0,mv:0,hurt:0});   /* un joueur arrive pendant le trajet : il lui faut sa place sur le toit */
   if(T.t<INTRO)return;
-  if(!T.on){T.on=true;nina("n_bus1",0,true);for(const [p] of riders()){p.down=0;if(p.hp<60)p.hp=60;}}
+  if(!T.on){T.on=true;nina("n_bus1",0,true);for(const [p] of riders()){p.down=0;p.selfRev=0;if(p.hp<60)p.hp=60;}}
   if(T.t>=INTRO+FIGHT){
     if(!T.done){T.done=true;T.z=[];if(!T.hit){for(const [p] of riders())award(p,500);say("SANS UNE ÉGRATIGNURE","+500",3);}nina("n_bus2",0,true);sfx("roundend");}
     return; }

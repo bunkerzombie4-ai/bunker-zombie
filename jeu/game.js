@@ -587,7 +587,7 @@ function hurtP(p,dm){
 }
 function checkOver(){
   if(W.over||alive().length||W.p.some(p=>(p.aboard||p.selfRev)&&!p.gone))return;
-  W.over=.01; stopMusic(); W.sub=null; W.nq=[]; W.msg=null; taire(/^([ngckhv]_|rennes)/); voixFin=0; sfx("over"); voice("v_over",.8);
+  W.over=.01; W.ask=null; stopMusic(); W.sub=null; W.nq=[]; W.msg=null; taire(/^([ngckhv]_|rennes)/); voixFin=0; sfx("over"); voice("v_over",.8);
   if(W.round>best){best=W.round; try{localStorage.setItem('bz_best',best);}catch(e){}}
 }
 
