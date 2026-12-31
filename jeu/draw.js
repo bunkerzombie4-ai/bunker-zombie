@@ -444,6 +444,7 @@ function drawWorld(focus,dt){
       if(q.ghost)G.globalAlpha=.28;
       if(q.ally>0){G.strokeStyle='#6cff8a';G.lineWidth=3;G.beginPath();G.ellipse(x,y,22,11,0,0,7);G.stroke();G.globalCompositeOperation='lighter';halo(x,y-40,34,54,'80,255,130',.5);G.globalCompositeOperation='source-over';label(x,y-112,'ALLIÉ','#6cff8a',12);}
       if(q.k===7||q.k===8){G.globalCompositeOperation='lighter';halo(x,y-42,34,54,q.k===7?'90,200,255':'130,255,40',q.ghost?.45:.28);G.globalCompositeOperation='source-over';}
+      const tangue=window.BEAU&&q.born<=0&&q.k<3&&!q.santa; if(tangue)beauPenche(q,x,y);
       if(q.poule){disc(x,y,44,20,'rgba(0,0,0,.35)');poule(x,y+yo,now+q.seed,1.5,Math.cos(q.a)-Math.sin(q.a)>0?1:-1,true);}
       else if(q.santa&&window.NOEL)pereNoel(x,y+yo,q);
       else if(q.k===4&&window.NOEL)renne(x,y+yo,q);
@@ -456,6 +457,7 @@ function drawWorld(focus,dt){
         disc(x-lean*4,y,9,4,'#5a0a08'); }
       else if(q.k===4)cell(A('dog'),Math.floor(now*18+q.seed)%8,dir8(q.a),130,135,65,92,x,y+yo);
       else {cell(A('zomb'+q.k),f,dir8(q.a),120,150,60,122,x,y+yo);if(window.NOEL)zbonnet('zomb'+q.k,f,dir8(q.a),60,122,x,y+yo);}
+      if(tangue)G.restore();
       if(q.flash>0){G.globalCompositeOperation='lighter';halo(x,y-(q.brute?70:40),q.brute?48:30,q.brute?70:46,'255,40,20',.75);G.globalCompositeOperation='source-over';}
       if(q.burn>0){G.globalCompositeOperation='lighter';for(let n=0;n<3;n++){const t=(now*2.6+n*.33+q.seed)%1;halo(x+Math.sin(n*2.1+now*7)*11,y-18-t*62,13*(1-t)+4,18*(1-t)+5,t<.4?'255,190,60':'255,80,20',(1-t));}G.globalCompositeOperation='source-over';}
       if(q.ice>0){G.globalCompositeOperation='lighter';halo(x,y-42,32,56,'150,220,255',.75);G.globalCompositeOperation='source-over';G.fillStyle='rgba(220,248,255,.9)';for(let n=0;n<5;n++){const px=x+Math.cos(n*1.7+q.seed)*15,py=y-20-n*13;G.beginPath();G.moveTo(px,py-6);G.lineTo(px+3,py);G.lineTo(px,py+6);G.lineTo(px-3,py);G.fill();}}
@@ -479,7 +481,7 @@ function drawWorld(focus,dt){
     if(p.knife>.25)col=p.knife>.4?10:11; else if(p.firing>0)col=9;
     if(p.safe>0&&!(p.dive>0)&&(now*10|0)%2)G.globalAlpha=.55;
     const breath=p.moving?1:1+Math.sin(now*2.6+pi)*.012;
-    let rx=0,ry=0; if(p.firing>.04){const k=(p.firing-.04)*60;rx=-(Math.cos(p.a)-Math.sin(p.a))*C*k;ry=-(Math.cos(p.a)+Math.sin(p.a))*C*SE*k;}
+    let rx=0,ry=0; if(p.firing>.04){const k=(p.firing-.04)*(window.BEAU?105:60);rx=-(Math.cos(p.a)-Math.sin(p.a))*C*k;ry=-(Math.cos(p.a)+Math.sin(p.a))*C*SE*k;}
     const tint=HUE[pi];
     if(p.down>0){G.globalAlpha=.8;cell(A(fe('dive',p),tint),3,dir8(p.a),220,190,110,135,x,y);{const n_=ancresDe(p).d[dir8(p.a)*5+3]; coiffer(p,n_,dir8(p.a),110,135,x,y,tint);}}
     else if(p.dive>0){const k=1-p.dive/.6,f=k<.14?0:(k<.4?1:(k<.62?2:(k<.84?3:4))),a=p.dva===undefined?p.a:p.dva,sh=A(fe('dive',p),tint);
@@ -491,6 +493,7 @@ function drawWorld(focus,dt){
       cell(sh,f,dir8(a),220,190,110,135,x+rx,y+ry-saut);{const n_=ancresDe(p).d[dir8(a)*5+f]; coiffer(p,n_,dir8(a),110,135,x+rx,y+ry-saut,tint);}
       if(k>.6&&k<.95){const e=(k-.6)/.35;for(let i=0;i<12;i++){const an=i*.524;disc(x+Math.cos(an)*(14+e*44),y+Math.sin(an)*(7+e*20),10*(1-e)+4,6*(1-e)+2,'rgba(190,175,150,'+(.6*(1-e))+')');}}}
     else {const m=demarche(p); if(p.knife<=.25&&p.firing<=0)col=m.col;
+      if(window.BEAU&&p.moving)ry-=Math.abs(Math.sin(p.walk))*3;
       const rc=rechargement(p,g);if(rc!==null)ry+=Math.sin(Math.PI*Math.min(1,rc*1.6))*4;
       G.save();G.translate(x+rx,y+ry);G.scale(1,breath);
       cell(A(fe('legs',p),tint),m.col,dir8(m.ld),130,160,65,128,0,0);
