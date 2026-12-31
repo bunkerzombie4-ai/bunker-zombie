@@ -1,5 +1,5 @@
 /* tuto des atouts, surprises des filles, rennes et Pere Noel zombie */
-SNDS.push('g_av','g_su','c_emy','c_elena','rennes');
+SNDS.push('pas','potion','machine','gardien','meca','klaxon','dogatk','cerf','g_av','g_su','c_emy','c_elena','rennes');
 
 /* ---------- les filles : leur tete sur leur personnage ---------- */
 const sansAccent=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();

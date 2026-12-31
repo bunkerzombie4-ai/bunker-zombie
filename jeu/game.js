@@ -160,6 +160,7 @@ function salle(){ if(hall)return hall; const c=actx.createConvolver(),n=actx.sam
   c.buffer=ir; hall=actx.createGain(); hall.gain.value=.3; hall.connect(c); c.connect(vbus); return hall; }
 let voixOff=false; try{voixOff=localStorage.getItem("bz_voix")==="0";}catch(e){}
 function play(n,gap){
+  if(window.NOEL&&(n==='howl'||n==='dogatk')){n='cerf';gap=1.5;}
   bonusFx(n);
   if(muted||!actx||(voixOff&&n.startsWith("h_")))return;
   if(!bufs[n]){ if(window.LITE||tard(n)){voulu[n]=performance.now();load(n);} return; }
@@ -171,7 +172,7 @@ function play(n,gap){
   if(petite){ if(t<voixFin)return; }
   else if(parole){ if(t<voixFin)quand=voixFin+.15; if(quand-t>(v?3:9))return; }
   if(parole)voixFin=quand+s.buffer.duration;
-  const g=actx.createGain(); g.gain.value=dit?1.8:nina?2.1:(v?(DEMON[n]?1.9:1.25):(n.startsWith('h_')?1.9:(n==='nuke'?1:(n.startsWith('j_')?1.15:(n.startsWith('groan')?.75:.6))))); if(W&&W.song&&W.song.t>0&&!nina&&n!=='v_teddy')g.gain.value*=.3; s.connect(g); g.connect(nina||v||n.startsWith('h_')?vbus:sbus); if(nina&&songOn)g.connect(salle());
+  const g=actx.createGain(); g.gain.value=dit?1.8:nina?2.1:(v?(DEMON[n]?1.9:1.25):(n.startsWith('h_')?1.9:(n==='pas'?.2:n==='gardien'?1.3:n==='meca'||n==='klaxon'||n==='machine'||n==='potion'?.9:n==='nuke'?1:(n.startsWith('j_')?1.15:(n.startsWith('groan')?.75:.6))))); if(W&&W.song&&W.song.t>0&&!nina&&n!=='v_teddy')g.gain.value*=.3; s.connect(g); g.connect(nina||v||n.startsWith('h_')?vbus:sbus); if(nina&&songOn)g.connect(salle());
   const att=quand-t;
   if(dit)duck(s.buffer.duration+.4,.06,att); else if(nina)duck(s.buffer.duration,.14,att); else if(petite)duck(s.buffer.duration,.55);
   s.start(quand);
@@ -607,7 +608,7 @@ function offers(p){
     else if(k===1){const P=PERKS[par],lv=p.perks[par];
       if(lv>=3)off(x,y,86,P.n+" : niveau 3, au maximum",deny());
       else if(par&&!z.power)off(x,y,86,"Il faut d'abord le courant",deny());
-      else { const cout=prixAtout(par,lv); off(x,y,86,P.n+(lv?" niveau "+(lv+1):"")+" : "+cout+" ("+PDESC[par][lv]+")",()=>{ if(par===0&&!lv&&p.revives>=3)return deny("Plus de Second Souffle")(); if(pay(cout)){p.perks[par]=lv+1;sfx(P.j);voice("v_perk"+par,1.3); if(par===0&&!lv)p.revives++; if(par===2)p.hp=mhp(p);} }); }}
+      else { const cout=prixAtout(par,lv); off(x,y,86,P.n+(lv?" niveau "+(lv+1):"")+" : "+cout+" ("+PDESC[par][lv]+")",()=>{ if(par===0&&!lv&&p.revives>=3)return deny("Plus de Second Souffle")(); if(pay(cout)){p.perks[par]=lv+1;sfx(P.j);sfx('machine');voice('potion',.8);voice("v_perk"+par,1.3); if(par===0&&!lv)p.revives++; if(par===2)p.hp=mhp(p);} }); }}
     else if(k===2){ if(!z.power)off(x,y,86,"Allumer le courant",()=>{z.power=true;sfx("power");voice("v_power",1.2);say("LE COURANT REVIENT","Atouts et Forge activés",3);}); }
     else if(k===3){const f=z.forge, me=W.p.indexOf(p);
       if(!z.power)off(x,y,92,"Forge : il faut le courant",deny());
@@ -650,7 +651,7 @@ function stepPlayer(p,inp,dt){
   else if(p.moving){
     if(ml>1){mx/=ml;my/=ml;}
     let wx=(mx+my/SE),wy=(my/SE-mx); const l=Math.hypot(wx,wy)||1, sp=(window.APK?256:205)*lvl(p,4,[1.07,1.11,1.15])*Math.min(1,ml)*(MAPS[W.mi].road?1.45:1); wx=wx/l*sp; wy=wy/l*sp;
-    p.walk+=dt*13; p.a=Math.atan2(wy,wx);
+    p.walk+=dt*13; if(!MAPS[W.mi].road&&Math.floor(p.walk/Math.PI)!==Math.floor((p.walk-dt*13)/Math.PI))play('pas',.22); p.a=Math.atan2(wy,wx);
     p.x+=wx*dt; collide(p,15,true); p.y+=wy*dt; collide(p,15,true);
   }
   let aim=null;
@@ -731,12 +732,12 @@ function spawnRoad(){
 function guardian(){
   const m=MAPS[W.mi]; if(!m.road||W.guard||W.z.clean)return; const mx=center(m.mid[0]),my=center(m.mid[1]);
   if(!alive().some(p=>dist(p.x,p.y,mx,my)<300))return;
-  W.guard=1; monster(9,mx,my); voice("v_mon4",.2); sfx("brute"); shake=.4; say("LE GARDIEN DE LA BRUME","Abattez-le pour une récompense",3);
+  W.guard=1; monster(9,mx,my); voice("v_mon4",.2); sfx("gardien"); shake=.4; say("LE GARDIEN DE LA BRUME","Abattez-le pour une récompense",3);
 }
 /* toutes les 7 manches : zombie mecanique, entre par une fenetre */
 function stepMeca(dt){
   if(!W.meca||MAPS[W.mi].road)return; W.mecaT-=dt; if(W.mecaT>0)return;
-  const s=freeSpot(220,460); if(!s)return; monster(10,s[0],s[1]); W.meca--; W.mecaT=12; sfx('brute'); voice('v_meca',.3); shake=.4; say('ZOMBIE MÉCANIQUE !','Blindé : visez longtemps, ou grenades',3);
+  const s=freeSpot(220,460); if(!s)return; monster(10,s[0],s[1]); W.meca--; W.mecaT=12; sfx('meca'); voice('v_meca',.3); shake=.4; say('ZOMBIE MÉCANIQUE !','Blindé : visez longtemps, ou grenades',3);
 }
 function spawnBoss(){
   const s=MAPS[W.mi].start;
@@ -780,7 +781,7 @@ function stepZombies(dt){
     if(lure&&d<52){ z.a=Math.atan2(p.y-z.y,p.x-z.x); if(z.cd<=0){z.cd=.8;z.atk=.45;} }
     else if(!lure&&d<(z.k>4?MON[z.k].reach:(z.k===4?40:(z.brute?46:36)))){
       z.a=Math.atan2(p.y-z.y,p.x-z.x);
-      if(z.cd<=0){z.cd=z.k>4?MON[z.k].cd:(z.k===4?.9:1.0); z.atk=.45; if(z.k!==4)sfx("attack"); hurtP(p,z.santa?50:z.k>4?MON[z.k].dm:(z.k===4?40:(z.brute?75:52)));}
+      if(z.cd<=0){z.cd=z.k>4?MON[z.k].cd:(z.k===4?.9:1.0); z.atk=.45; sfx(z.k===4?"dogatk":"attack"); hurtP(p,z.santa?50:z.k>4?MON[z.k].dm:(z.k===4?40:(z.brute?75:52)));}
     } else if(move){
       const dx=tx-z.x,dy=ty-z.y,l=Math.hypot(dx,dy)||1;
       let sp=z.sp*dt; if(g[k]===WINDOW)sp*=.45; sp=Math.min(sp,l);
@@ -807,7 +808,7 @@ function doTravel(){
   if(go.kind==="bus")W.left+=W.zb.filter(z=>!z.dead&&!z.boss).length;
   if(go.kind==="bus"){W.travel=newTravel(go.to);
     /* une chance sur huit de s'embourber ; au troisieme trajet c'est sur, si ce n'est jamais arrive */
-    const v=W.said=W.said||{}; v.busN=(v.busN||0)+1; if((!v.marais&&v.busN>=3)||Math.random()<1/8){v.marais=1;W.travel.boue=1;}sfx("bus");voice("v_bus",.9);}
+    const v=W.said=W.said||{}; v.busN=(v.busN||0)+1; if((!v.marais&&v.busN>=3)||Math.random()<1/8){v.marais=1;W.travel.boue=1;}sfx("bus");sfx("klaxon");voice("v_bus",.9);}
   else if(go.kind==="foot"){const from=W.mi,ri=roadOf(baseOf(from),baseOf(go.to)),m=MAPS[ri],s=baseOf(from)===m.a?m.entreeA:m.entreeB;
     W.roadFrom=from;W.roadTo=go.to;enterZone(ri,s[0],s[1]);W.spawn=1.5;W.guard=0;W.entry=[center(s[0]),center(s[1])];sfx("fog");voice("v_road",.5);voice("v_mon"+(m.mons[0]-5),3.2);say("LA ROUTE DE BRUME","Restez groupés... vers "+MAPS[go.to].name,3.5);}
   else {let ax,ay; if(!W.zones[go.to])W.zones[go.to]=makeZone(go.to);
