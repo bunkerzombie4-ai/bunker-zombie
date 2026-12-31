@@ -81,7 +81,7 @@ function skinPret(s){
   let e=SKIN_ETAT[s];
   if(!e){ e=SKIN_ETAT[s]={n:0};
     const go=()=>{for(const b of SKIN_FEUILLES){const n=b+'_s'+s,i=new Image();i.onload=()=>e.n++;i.src=typeof IMGD!=='undefined'?im_(n):dossier(n)+n+'.webp';img[n]=i;}};
-    if(typeof IMGD!=='undefined'){const sc=document.createElement('script');sc.src='skin'+s+(window.LITE&&!window.BEAU?'x':'')+'.js';sc.onload=go;sc.onerror=()=>{delete SKIN_ETAT[s];sc.remove();};document.head.appendChild(sc);} else go();
+    if(typeof IMGD!=='undefined'){const sc=document.createElement('script');sc.src='skin'+s+(window.LITE?'x':'')+'.js';sc.onload=go;sc.onerror=()=>{delete SKIN_ETAT[s];sc.remove();};document.head.appendChild(sc);} else go();
   }
   return e.n>=SKIN_FEUILLES.length;
 }
@@ -649,7 +649,7 @@ function stepPlayer(p,inp,dt){
   if(p.dive>0){ const v=(p.dive>.18?520:90)*dt; p.x+=Math.cos(p.a)*v; collide(p,15,true); p.y+=Math.sin(p.a)*v; collide(p,15,true); p.moving=false; }
   else if(p.moving){
     if(ml>1){mx/=ml;my/=ml;}
-    let wx=(mx+my/SE),wy=(my/SE-mx); const l=Math.hypot(wx,wy)||1, sp=205*lvl(p,4,[1.07,1.11,1.15])*Math.min(1,ml)*(MAPS[W.mi].road?1.45:1); wx=wx/l*sp; wy=wy/l*sp;
+    let wx=(mx+my/SE),wy=(my/SE-mx); const l=Math.hypot(wx,wy)||1, sp=(window.APK?256:205)*lvl(p,4,[1.07,1.11,1.15])*Math.min(1,ml)*(MAPS[W.mi].road?1.45:1); wx=wx/l*sp; wy=wy/l*sp;
     p.walk+=dt*13; p.a=Math.atan2(wy,wx);
     p.x+=wx*dt; collide(p,15,true); p.y+=wy*dt; collide(p,15,true);
   }

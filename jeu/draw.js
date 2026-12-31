@@ -152,7 +152,7 @@ const iso=(x,y)=>[(x-y)*C,(x+y)*C*SE];
 function scr(x,y){return [(x-y)*C-camu,(x+y)*C*SE-camv];}
 function spr(n,x,y,w,h,ax,ay,alpha,tint){const i=A(n,tint); if(!i||!i.width)return; if(alpha)G.globalAlpha=alpha; G.drawImage(i,x-ax,y-ay,w,h); G.globalAlpha=1;}
 /* planches en haute definition : 1,5 pixel par point */
-const HD=window.LITE&&!window.BEAU?(window.ITCH?.6:.9):1.2;   /* sur console : planches réduites, moins de mémoire */
+const HD=window.LITE?(window.ITCH?.6:.9):1.2;   /* sur console : planches réduites, moins de mémoire */
 /* chapeau et accessoire poses sur la tete : anc = [x,y,inclinaison] dans la case (ax,ay = les pieds) */
 function coiffer(p,anc,dir,ax,ay,x,y,tint,grand){
   if(!anc)return;
