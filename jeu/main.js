@@ -156,7 +156,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 59"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 60"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -265,7 +265,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 59",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 60",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -364,7 +364,7 @@ const R=Math.round;
 function encode(){
   const z=W.z,m=MAPS[W.mi];
   const s={sd:W.seed,sg:W.song?[W.song.i,R(W.song.t)]:0,nk:R(W.nk*10)/10,bg:z.bg,dc:z.dc,gg:W.ground.slice(-6).map(q=>[R(q.x),R(q.y),q.g.w,R(q.t)]),fr:W.fro&&W.fro.t>0?[W.fro.n,R(W.fro.t),W.fro.qui]:0,ch:W.cheese?[R(W.cheese.x),R(W.cheese.y),R(W.cheese.t*10)/10,R(W.cheese.sx),R(W.cheese.sy)]:0,g:net.game,m:W.mi,md:W.mode,r:W.round,ps:W.pause>0?1:0,ov:W.over?R(W.over*10)/10:0,in:R(W.insta),db:R(W.dbl),dr:W.dogRound?1:0,
-    tr:W.travel?[R(W.travel.t*100)/100,W.travel.to,(W.travel.z||[]).slice(0,16).map(z=>[z.id,R(z.x),R(z.y),z.st,z.k,R(z.u*100),R(z.cd*10),z.flash>0?1:0]),(W.travel.r||[]).map(r=>[R(r.x),r.d,r.mv,r.fire>0?1:0,r.knife>0?R(r.knife*100):0,r.hurt>0?1:0]),W.travel.kills,W.travel.done?1:0,(W.travel.shot||[]).map(s=>[R(s[0]),R(s[1]),R(s[2]),R(s[3]),s[4],s[5]>0?1:0]),W.travel.boue?1:0]:0,
+    tr:W.travel?[R(W.travel.t*100)/100,W.travel.to,(W.travel.z||[]).slice(0,16).map(z=>[z.id,R(z.x),R(z.y),z.st,z.k,R(z.u*100),R(z.cd*10),z.flash>0?1:0]),(W.travel.r||[]).map(r=>[R(r.x),r.d,r.mv,r.fire>0?1:0,r.knife>0?R(r.knife*100):0,r.hurt>0?1:0,R((r.an||0)*100)]),W.travel.kills,W.travel.done?1:0,(W.travel.shot||[]).map(s=>[R(s[0]),R(s[1]),R(s[2]),R(s[3]),s[4],s[5]>0?1:0]),W.travel.boue?1:0]:0,
     msg:W.msg&&W.msg[2]>0?[W.msg[0],W.msg[1],R(W.msg[2]*10)/10]:0,
     p:W.p.map(p=>{const g=cur(p);return [p.id,R(p.x),R(p.y),R(p.a*10),R(p.hp),p.pts,g?g.w:-1,g?g.lv+10*(g.mod+1)+100*(g.camo+1):0,g?g.m:0,g?g.res:0,g&&g.rl>0?1:0,
       p.perks[0]+p.perks[1]*4+p.perks[2]*16+p.perks[3]*64+(p.perks[4]||0)*256,Math.ceil(p.down),p.dead?1:0,p.moving?1:0,p.firing>0?1:0,R(Math.max(0,p.knife)*10),p.gren,R(p.revive*10),p.hurt>3?1:0,p.safe>0?1:0,p.prompt.slice(0,44),p.gone?1:0,p.aboard?1:0,p.cheese,p.guns.length>1?p.guns[p.sel^1].w:-1,p.dive>0?R(p.dive*100):0,p.kills,p.name,p.aura||0,p.lv||0,p.skin|0,p.chap||'',p.acc||''];}),
@@ -403,7 +403,7 @@ function decode(str){
   if(s.lz)openExit(s.m); W.ask=s.ak?{road:num(s.ak)===2?1:0,kind:s.ak===3?'bus':(s.ak===4?'retour':undefined),to:5}:null;
   W.travel=s.tr&&MAPS[s.tr[1]]?{t:num(s.tr[0]),to:num(s.tr[1]),
     z:(s.tr[2]||[]).map(a=>({id:num(a[0]),x:num(a[1]),y:num(a[2]),st:num(a[3]),k:clamp(num(a[4]),0,2),u:num(a[5])/100,cd:num(a[6])/10,flash:a[7]?.08:0})),
-    r:(s.tr[3]||[]).map(a=>({x:num(a[0]),d:num(a[1])<0?-1:1,mv:num(a[2]),fire:a[3]?.08:0,knife:num(a[4])/100,hurt:a[5]?.2:0})),
+    r:(s.tr[3]||[]).map(a=>({x:num(a[0]),d:num(a[1])<0?-1:1,mv:num(a[2]),fire:a[3]?.08:0,knife:num(a[4])/100,hurt:a[5]?.2:0,an:clamp(num(a[6])/100,-1,1)})),
     kills:num(s.tr[4]),done:!!s.tr[5],boue:!!s.tr[7],shot:(s.tr[6]||[]).filter(a=>a[5]).map(a=>[num(a[0]),num(a[1]),num(a[2]),num(a[3]),num(a[4]),.07])}:null;
   W.msg=s.msg?[String(s.msg[0]).slice(0,60),String(s.msg[1]).slice(0,90),num(s.msg[2])]:null;
   const old=W.p;
@@ -466,7 +466,7 @@ addEventListener('pointerdown',e=>{rmb=e.pointerType==='mouse'&&e.button===2&&!X
 addEventListener('contextmenu',e=>{if(rmb)e.preventDefault(); rmb=false;});
 addEventListener('wheel',()=>{MS.sw=true;},{passive:true});
 function readMouse(i){
-  if(W&&W.travel&&W.travel.r){const k=net.guest?W.p.findIndex(p=>p.id===myPeer()):0, r=W.travel.r[Math.max(0,k)], o=Object.assign({},i); if(MS.fire&&r){o.fire=true;o.ax=MS.x<r.x?-1:1;} o.pKnife=i.pKnife||MS.knife; MS.knife=MS.sw=false; return o;}
+  if(W&&W.travel&&W.travel.r){const k=net.guest?W.p.findIndex(p=>p.id===myPeer()):0, r=W.travel.r[Math.max(0,k)], o=Object.assign({},i); if(MS.fire&&r){o.fire=true;const l=Math.hypot(MS.x-r.x,MS.y-207)||1;o.ax=(MS.x-r.x)/l;o.ay=(MS.y-207)/l;} o.pKnife=i.pKnife||MS.knife; MS.knife=MS.sw=false; return o;}
   const me=W&&W.p&&(net.guest?W.p.find(p=>p.id===myPeer()):(W.p.find(p=>p.seat===0)||W.p[0]));
   const o=Object.assign({},i); o.pKnife=i.pKnife||MS.knife; o.pSwitch=i.pSwitch||MS.sw; o.fire=i.fire||MS.fire; MS.knife=MS.sw=false;
   if(me){const c=me.cam,[u,v]=iso(me.x,me.y),k=c?c.z:zoom,dx=MS.x-((c?c.ox:0)+(u-(c?c.u:camu))*k),dy=MS.y-((c?c.oy:0)+(v-(c?c.v:camv)-40)*k),l=Math.hypot(dx,dy); if(l>12){o.ax=dx/l;o.ay=dy/l;}}

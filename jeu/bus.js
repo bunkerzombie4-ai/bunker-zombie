@@ -45,23 +45,30 @@ function stepBus(inputs,dt){
     const r=T.r[i],inp=inputs[i]||NOIN,g=cur(p);
     r.cd-=dt;r.knife-=dt;r.fire-=dt;r.hurt-=dt; p.safe=1; p.prompt="";
     r.mv=Math.abs(inp.mx)>.25?1:0; if(r.mv){r.x=clamp(r.x+inp.mx*190*dt,BUS_X+20,BUS_X+380);r.d=Math.sign(inp.mx);}
-    const aim=Math.abs(inp.ax)>.3?Math.sign(inp.ax):0; if(aim)r.d=aim;
+    const aim=Math.hypot(inp.ax,inp.ay)>.35; if(Math.abs(inp.ax)>.3)r.d=Math.sign(inp.ax);
+    /* l'arme suit le tir : angle de visee, positif vers le bas */
+    const leve=aim?Math.atan2(inp.ay,Math.abs(inp.ax)):(Math.abs(inp.my)>.45?inp.my*.8:null);
+    r.vise=(r.vise||0)-dt; let an=leve!==null?clamp(leve,-AN,AN):(r.vise>0?r.an||0:0);
     if(inp.pSwitch&&p.guns.length>1){p.sel^=1;sfx("reload");}
     const hit=(z,dm)=>{z.hp-=dm;z.flash=.09;if(z.hp<=0&&!z.dead){z.dead=true;T.kills++;p.kills++;award(p,80);if(z.st===3||z.st===1)sfx("groan"+(1+irand(3)));}};
     if(inp.pKnife&&r.knife<=0){r.knife=.45;sfx("knife");for(const z of T.z)if(z.st!==0&&!z.dead&&Math.abs(z.x-r.x)<75&&Math.abs(z.y-ROOF)<110){hit(z,9999);break;}}
     if((inp.fire||aim)&&r.cd<=0){
       /* la cible : d'abord du cote ou l'on regarde */
-      let best=null,bs=1e9;for(const z of T.z){if(z.dead||z.x<-20||z.x>VW)continue;const dx=z.x-r.x;const s=Math.abs(dx)+Math.abs(z.y-ROOF)*.4+(dx*r.d<-20?600:0)-(z.st===3?120:0);if(s<bs){bs=s;best=z;}}
+      let best=null,bs=1e9;for(const z of T.z){if(z.dead||z.x<-20||z.x>VW)continue;const dx=z.x-r.x;const s=Math.abs(dx)+Math.abs(z.y-ROOF)*.4+(dx*r.d<-20?600:0)-(z.st===3?120:0)+(aim?Math.abs(angle(Math.atan2(z.y-55-(ROOF-52),dx)-Math.atan2(inp.ay,inp.ax)))*300:0);if(s<bs){bs=s;best=z;}}
       const w=g?WP[g.w]:null, up=g&&g.lv>0&&w.upx||{};
       r.cd=w?clamp(w.cd,.1,.55):.45; r.fire=.1;
       const dm=w?Math.max(110,w.dm*(up.dm||1)*[1,2.5,4.5][g.lv||0]):150;
       if(w)sfx(w.s); else sfx("knife");
       if(best){r.d=Math.sign(best.x-r.x)||r.d; hit(best,dm); const area=w&&(up.boom||w.boom||up.multi||w.multi||w.pierce); if(area)for(const z of T.z)if(z!==best&&!z.dead&&Math.abs(z.x-best.x)<90&&Math.abs(z.y-best.y)<90)hit(z,dm);
-        T.shot=(T.shot||[]).concat([[r.x+r.d*30,ROOF-52,best.x,best.y-55,g?g.w:0,.12]]).slice(-6);}
+        an=clamp(Math.atan2(best.y-55-(ROOF-52),Math.abs(best.x-r.x)),-AN,AN); r.vise=Math.max(.35,r.cd+.1);
+        T.shot=(T.shot||[]).concat([[r.x+r.d*30*Math.cos(an),ROOF-52+30*Math.sin(an),best.x,best.y-55,g?g.w:0,.12]]).slice(-6);}
     }
+    r.an=an;
   }
   T.z=T.z.filter(z=>!z.dead||!(T.boom=(T.boom||[]).concat([[z.x,z.y-50,.35]]).slice(-8)));
 }
+const AN=1;   /* inclinaison maximale de l'arme, en radians */
+const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const dRight=()=>dir8(-Math.PI/4), dLeft=()=>dir8(3*Math.PI/4);
 function busZombie(z){
   const sh=A('zomb'+z.k); if(!sh||!sh.width)return;
@@ -84,8 +91,12 @@ function busFight(t,dt){
     const tint=HUE[i];
     disc(r.x,ROOF,20,6,'rgba(0,0,0,.4)'); G.strokeStyle=PCOL[i];G.lineWidth=2.5;G.beginPath();G.ellipse(r.x,ROOF,24,7,0,0,7);G.stroke();
     if(r.hurt>0&&(now*20|0)%2)G.globalAlpha=.4;
-    cell(A(feuille('legs',p.skin),tint),r.mv?1+Math.floor(now*11)%8:0,d,130,160,65,128,r.x,ROOF);cell(A(feuille('hero'+w,p.skin),tint),col,d,130,160,65,128,r.x,ROOF);coiffer(p,ANCRES.h[d*12+col],d,65,128,r.x,ROOF,tint); G.globalAlpha=1;
-    if(r.fire>.04&&g&&!WP[g.w].melee){G.globalCompositeOperation='lighter';flashStar(r.x+r.d*46,ROOF-52,r.d>0?0:Math.PI,g.up?'210,130,255':'255,190,80');G.globalCompositeOperation='source-over';}
+    cell(A(feuille('legs',p.skin),tint),r.mv?1+Math.floor(now*11)%8:0,d,130,160,65,128,r.x,ROOF);/* le haut du corps bascule autour des epaules, les jambes restent droites */
+    const an=(r.knife>.2?0:r.an||0), ep=ROOF-55;
+    G.save();G.translate(r.x,ep);G.rotate(an*r.d);G.translate(-r.x,-ep);
+    cell(A(feuille('hero'+w,p.skin),tint),col,d,130,160,65,128,r.x,ROOF);coiffer(p,ANCRES.h[d*12+col],d,65,128,r.x,ROOF,tint);
+    G.restore(); G.globalAlpha=1;
+    if(r.fire>.04&&g&&!WP[g.w].melee){G.globalCompositeOperation='lighter';flashStar(r.x+r.d*(46*Math.cos(an)-3*Math.sin(an)),ep+46*Math.sin(an)+3*Math.cos(an),r.d>0?an:Math.PI-an,g.up?'210,130,255':'255,190,80');G.globalCompositeOperation='source-over';}
     box(r.x-27,ROOF-128,54,7,3,'#1a0c0c');const k=clamp(p.hp/(mhp(p)),0,1);box(r.x-27,ROOF-128,54*Math.max(.06,k),7,3,k<.4?'#ff5040':'#4fd860');
     text(r.x,ROOF-147,p.name,PCOL[i],13);
   }
