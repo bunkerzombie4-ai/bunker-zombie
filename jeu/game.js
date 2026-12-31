@@ -81,7 +81,7 @@ function skinPret(s){
   let e=SKIN_ETAT[s];
   if(!e){ e=SKIN_ETAT[s]={n:0};
     const go=()=>{for(const b of SKIN_FEUILLES){const n=b+'_s'+s,i=new Image();i.onload=()=>e.n++;i.src=typeof IMGD!=='undefined'?im_(n):dossier(n)+n+'.webp';img[n]=i;}};
-    if(typeof IMGD!=='undefined'){const sc=document.createElement('script');sc.src='skin'+s+(window.LITE?'x':'')+'.js';sc.onload=go;sc.onerror=()=>{delete SKIN_ETAT[s];sc.remove();};document.head.appendChild(sc);} else go();
+    if(typeof IMGD!=='undefined'){const sc=document.createElement('script');sc.src='skin'+s+(window.LITE&&!window.BEAU?'x':'')+'.js';sc.onload=go;sc.onerror=()=>{delete SKIN_ETAT[s];sc.remove();};document.head.appendChild(sc);} else go();
   }
   return e.n>=SKIN_FEUILLES.length;
 }

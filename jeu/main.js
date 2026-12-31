@@ -156,7 +156,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 60"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 61"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -165,6 +165,8 @@ function title(){
   if(netMsg)text(VW/2,462,netMsg,'#f88',15);
   if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&button(VW-150,100,126,30,"Aide console",false)){click.hit=false;ouvrirTuto(()=>{state='title';sel=0;});return;}
   if(button(VW-150,62,106,30,"Touches",false)){ if(touchOn)editerTactile(true); else {state="keys";kbSel=0;go=-1;} click.hit=false; }
+  /* application Android : on peut revenir aux graphismes legers si le telephone peine */
+  if(window.APK&&button(VW-228,100,204,30,"Graphismes : "+(window.BEAU?"beaux":"légers"),false)){click.hit=false;try{localStorage.setItem("bz_beau",window.BEAU?"0":"1");}catch(e){} location.reload();}
   if(XBOX)padHint(VH-70);
 }
 let netMsg="";
@@ -265,7 +267,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 60",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 61",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -651,7 +653,7 @@ document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fulls
 addEventListener('gamepadconnected',()=>{touchOn=false;document.body.classList.remove('touch');});
 
 /* ---------- boucle ---------- */
-function fit(){VW=Math.max(960,Math.min(1300,Math.round(540*innerWidth/Math.max(1,innerHeight))));const s=Math.min(innerWidth/VW,innerHeight/VH),d=Math.min(1.5,devicePixelRatio||1,window.ECO?768/(VW*s):9,(window.LITE||(typeof Q==='number'&&Q<2)?960:1280)/(VW*s));cv.width=Math.round(VW*s*d);cv.height=Math.round(VH*s*d);cv.style.width=VW*s+'px';cv.style.height=VH*s+'px';}
+function fit(){VW=Math.max(960,Math.min(1300,Math.round(540*innerWidth/Math.max(1,innerHeight))));const s=Math.min(innerWidth/VW,innerHeight/VH),d=Math.min(window.BEAU?2:1.5,devicePixelRatio||1,window.ECO?768/(VW*s):9,((window.LITE&&!window.BEAU)||(typeof Q==='number'&&Q<2)?960:(window.BEAU?1700:1280))/(VW*s));cv.width=Math.round(VW*s*d);cv.height=Math.round(VH*s*d);cv.style.width=VW*s+'px';cv.style.height=VH*s+'px';}
 addEventListener('resize',fit);fit();
 let prevT=0;
 function frame(t){

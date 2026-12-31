@@ -129,7 +129,7 @@ function prepare(){
 }
 
 /* ---------- qualite automatique selon la fluidite ---------- */
-let Q=window.ECO?0:(window.LITE?1:2),slow=0,fast=0,perfT=0;
+let Q=window.ECO?0:(window.LITE&&!window.BEAU?1:2),slow=0,fast=0,perfT=0;
 function perf(){const t=performance.now(),d=t-perfT;perfT=t;if(d>200||d<=0)return;
   if(d>24){slow+=d;fast=0;}else{fast+=d;slow=Math.max(0,slow-d);}
   if(slow>1500&&Q>0){Q--;slow=0;fit();}}
@@ -152,7 +152,7 @@ const iso=(x,y)=>[(x-y)*C,(x+y)*C*SE];
 function scr(x,y){return [(x-y)*C-camu,(x+y)*C*SE-camv];}
 function spr(n,x,y,w,h,ax,ay,alpha,tint){const i=A(n,tint); if(!i||!i.width)return; if(alpha)G.globalAlpha=alpha; G.drawImage(i,x-ax,y-ay,w,h); G.globalAlpha=1;}
 /* planches en haute definition : 1,5 pixel par point */
-const HD=window.LITE?(window.ITCH?.6:.9):1.2;   /* sur console : planches réduites, moins de mémoire */
+const HD=window.LITE&&!window.BEAU?(window.ITCH?.6:.9):1.2;   /* sur console : planches réduites, moins de mémoire */
 /* chapeau et accessoire poses sur la tete : anc = [x,y,inclinaison] dans la case (ax,ay = les pieds) */
 function coiffer(p,anc,dir,ax,ay,x,y,tint,grand){
   if(!anc)return;
@@ -372,6 +372,7 @@ function drawWorld(focus,dt){
     for(let i=0;i<12;i++){const a=(i*29+n*7)%CELL,b=(i*47+n*13)%CELL;G.fillStyle=i%3?'#6c5a42':'#3f3426';G.fillRect(X+a*.9,Y+b*.9,5+i%3*2,4+i%2*2);}}
   G.restore();
   if(Q>0&&!m.road){G.fillStyle='rgba(235,220,185,.3)';for(let i=0;i<46;i++){const px=(((i*211.7+now*(5+i%5))-camu*.9)%vw+vw)%vw,py=(((i*97.3+Math.sin(now*.6+i)*16+now*3)-camv*.9)%vh+vh)%vh;G.fillRect(px,py,1.6+i%3*.5,1.6+i%3*.5);}}
+  if(window.BEAU)beauSol(vw,vh);
   drawPad();
   for(const [k,ox,oy,par] of m.objs){ if(k===6&&z.exits&&z.exits.some(e=>e.par===par))continue; const [x,y]=scr(center(ox),center(oy)); if(x<-100||x>vw+100||y<-60||y>vh+60)continue;
     if(k===1&&(z.power||!par))halo(x,y+8,90,48,['64,168,255','255,160,32','255,56,48','64,224,96','242,210,28'][par],.45);
@@ -550,6 +551,7 @@ function drawWorld(focus,dt){
   for(const q of W.booms){const [x,y]=scr(q.x,q.y),k=clamp(1-q.t/.4,0,1),c=q.green?'120,255,60':(q.blue?'120,180,255':'255,130,40');halo(x,y-30,q.r*1.9*(.4+k),q.r*1.4*(.4+k),c,(1-k));halo(x,y-36,q.r*(.5+k*.5),q.r*(.5+k*.5),'255,245,210',(1-k)*.9);}
   G.globalCompositeOperation='source-over';
   drawParts(vw,vh,true);
+  if(window.BEAU)beauAir(vw,vh);
   for(const l of labels)text(...l);
   if(!touchOn&&!guide)for(const p of W.p){ if(!p.prompt||p.dead||p.gone||p.down>0||p.aboard||(pane&&p!==focus[0]))continue; const [x,y]=scr(p.x,p.y); bulle(p,x,y-122); }
   for(const p of parts){if(!p.t)continue;const [x,y]=scr(p.x,p.y),k=1-p.l/.9;text(x+Math.sin(k*5)*5,y-92-k*44,p.t,p.c,14+Math.max(0,.2-k)*40);}
@@ -563,6 +565,7 @@ function drawWorld(focus,dt){
   for(let i=0;Q>1&&i<fogN;i++){const x=((i*211+now*(i%2?22:-15)-camu*.6)%1200+1200)%1200-120,y=((i*127-camv*.6)%700+700)%700-80;halo(x,y,240,120,th===4?'120,200,160':'185,200,215',m.road?.3:.11);}
   if(!pane)bloom();
   const v=vignette(m.road||window.ECO);G.drawImage(v,0,0,VW,VH);
+  if(window.BEAU)beauEcran(focus);
   if(W.dogRound&&W.pause<=0){G.fillStyle='rgba(40,70,120,.16)';G.fillRect(0,0,VW,VH);}
 }
 const vigs={};

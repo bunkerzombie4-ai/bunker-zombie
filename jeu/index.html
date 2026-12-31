@@ -73,9 +73,9 @@ if(window.BZ_NOLOGO||(pret&&Date.now()-t0>2800)||Date.now()-t0>40000){clearInter
 <div id="edbar">Reste appuyé sur un bouton et glisse-le où tu veux.<br>Le stick de gauche apparaît tout seul sous ton pouce.<br><button id="eddef">Par défaut</button><button id="edok">Terminer</button></div>
 <script>window.ECO=/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent)||!!window.BZ_ECO;</script>
 <script>window.NOEL=true; /* false = jeu sans la mise a jour de Noel */</script>
-<script>window.LITE=true;window.BZ_NOTUTO=1;</script>
+<script>window.LITE=true;window.BZ_NOTUTO=1;window.APK=1;try{window.BEAU=(navigator.deviceMemory||4)>=4&&localStorage.getItem('bz_beau')!=='0';}catch(e){}</script>
 <style>#fs{display:none!important}</style>
-<script>document.write('<script src="'+(window.LITE?"imgx.js":"img.js")+'"><\/script>')</script>
+<script>document.write('<script src="'+(window.LITE&&!window.BEAU?"imgx.js":"img.js")+'"><\/script>')</script>
 <script src="snd.js"></script>
 <script src="maps.js"></script>
 <script src="noel.js"></script>
@@ -88,6 +88,7 @@ if(window.BZ_NOLOGO||(pret&&Date.now()-t0>2800)||Date.now()-t0>40000){clearInter
 <script src="quest.js"></script>
 <script src="ancres.js"></script>
 <script src="draw.js"></script>
+<script src="beau.js"></script>
 <script src="netpeer.js"></script>
 <script src="bus.js"></script>
 <script src="marais.js"></script>
