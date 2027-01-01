@@ -97,6 +97,7 @@ function nina(k,d,now_){ const u=UNE[k]; if(u){W.said=W.said||{}; const v=W.said
   if(now_){W.nq=W.nq.filter(n=>n.h);if(!(W.sub&&W.sub.h))W.sub=null;} W.nq.push({k,d:d||0}); }
 function stepVoice(dt){
   if(W.sub){W.sub.t-=dt;if(W.sub.t<=0)W.sub=null;}
+  while(W.nq[0]&&!parleIci(W.nq[0].k))W.nq.shift();
   const n=W.nq[0]; if(!n)return; n.d-=dt;
   if(n.d<=0&&!W.sub&&!voixOccupee()){W.nq.shift();W.sub={k:n.k,t:n.h?CHUTE(n.k)-.35:CHUTE(n.k),h:n.h,n:(W.subN=(W.subN||0)+1)};sfx(n.k);if(actx)for(const s of W.nq.slice(0,2))load(s.k);}
 }

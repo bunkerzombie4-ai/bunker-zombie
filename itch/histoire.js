@@ -23,21 +23,24 @@ function unefois(k,l,d){ const v=W.said=W.said||{}; if(v['h_'+k])return; v['h_'+
 const J=(...n)=>n.map(i=>'n_J'+String(i).padStart(2,'0'));
 const NN=(...n)=>n.map(i=>'n_N'+String(i).padStart(2,'0'));
 const CHAPITRES={
-  1:['v_ch2','n_parts',...NN(4),...J(6)],
+  1:['v_ch2','n_parts',...J(6)],
   2:['n_bring'],
-  3:['v_ch3','n_souls',...NN(9),...J(12)],
+  3:['v_ch3','n_souls',...J(12)],
   4:['v_ch4','n_bells'],
   5:[...J(16,17),...NN(12),...J(18),'v_ch5','n_core'],
   6:['v_ch6','n_ready',...J(21)],
   7:['v_ch7','n_boss',...J(24)]
 };
-const prologue=()=>conte(['v_intro',...NN(1),...J(1,2),...NN(2),...J(3),'v_ch1','n_hello',...NN(3),...J(4,5),'n_P01'],3);
+const prologue=()=>conte(['v_intro',...NN(1),...J(1,2,3),'v_ch1','n_hello'],3);
+/* les joueurs qui parlent sont ceux qui sont là : Max, Léo, Lila, Zoé selon le personnage choisi */
+const PERSOS=['MAX','LÉO','LILA','ZOÉ'];
+const parleIci=k=>!/^n_J/.test(k)||W.p.some(p=>!p.gone&&PERSOS[(p.skin|0)%4]===QUI[k]);
 /* les souvenirs en arrivant quelque part */
 function souvenir(){
   const q=W.q; if(W.mode!==5||!q||q.f)return;
   if(MAPS[W.mi].road){ if(q.s===5)unefois('route',[...NN(13),...J(19),...NN(14),...J(20)],3); return; }
   if(q.s>=1&&q.s<4){ const l={6:[...NN(5),...J(7)],7:[...NN(6),...J(8)],8:[...NN(7),...J(9,10)],9:[...NN(8),...J(11)]}[W.mi]; if(l)unefois('z'+W.mi,l,2.5); }
-  if(q.s===4&&W.mi===9)unefois('dessin',[...NN(11),...J(15)],2);
+  if(q.s===4&&W.mi===9)unefois('dessin',J(15),3);
 }
 
 /* ---------- Marcel, dans sa cabane du marais : il a connu le père de Nina ---------- */
@@ -63,7 +66,7 @@ function stepFin(dt){
   if(q.f===1){ if(q.ft>6&&conteFini()&&!W.travel){
       W.go=null; W.ask=null; W.santa=0; W.meca=0; enterZone(MAISON); W.z.clean=true; W.spawn=5;
       for(const p of W.p){ if(p.gone)continue; p.dead=false; p.down=0; p.hp=Math.max(p.hp,150); p.aboard=false; }
-      phase(2); sfx("fog"); say("LA MAISON","Au bout de la brume...",4); conte(NN(17),2); } return; }
+      phase(2); sfx("fog"); say("LA MAISON","Au bout de la brume...",4); conte(['n_P01',...NN(17)],2); } return; }
   if(!ici)return;
   /* personne ne meurt pendant la fin */
   for(const p of W.p){ if(p.gone)continue; p.dead=false; p.down=0; if(p.hp<80)p.safe=Math.max(p.safe,1); }
