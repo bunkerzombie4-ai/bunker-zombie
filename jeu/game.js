@@ -636,6 +636,11 @@ function offers(p){
 }
 
 /* ---------- joueurs ---------- */
+function degager(p){
+  const cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL),t=tileAt(cx,cy);
+  if(!(t===WALL||t===DOOR||t===OBJ||t===WINDOW))return;
+  for(let r=1;r<6;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(tileAt(cx+i,cy+j)===FLOOR){p.x=center(cx+i);p.y=center(cy+j);return;}
+}
 function stepPlayer(p,inp,dt){
   p.prompt="";
   if(p.dead||p.gone)return;
@@ -643,6 +648,7 @@ function stepPlayer(p,inp,dt){
   if(p.selfRev&&p.down<=0)p.selfRev=0;
   if(p.selfRev){ p.down-=dt; p.revive=Math.min(3,3*(1-p.down/2.4)); if(p.down<=0){ const lv=p.selfRev; p.selfRev=0; p.down=0; p.revive=0; p.hp=100; p.safe=[8,9,11][lv-1]; sfx("perk0"); voice(sienne("h_revive",p),.3); souffler(p); say(p.name+" est de retour !","Tes atouts sont perdus : rachète-les",3); } return; }
   if(p.down>0){ p.down-=dt; if(p.down<=0){p.dead=true;say(p.name+" est mort","Il reviendra à la prochaine manche",3);checkOver();} else checkOver(); return; }
+  degager(p);
   let mx=inp.mx,my=inp.my,ml=Math.hypot(mx,my);
   p.moving=ml>.25;
   p.dive=(p.dive||0)-dt; p.dcd=(p.dcd||0)-dt;
