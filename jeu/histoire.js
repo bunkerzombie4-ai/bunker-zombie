@@ -35,6 +35,9 @@ const prologue=()=>conte(['v_intro',...NN(1),...J(1,2,3),'v_ch1','n_hello'],3);
 /* les joueurs qui parlent sont ceux qui sont là : Max, Léo, Lila, Zoé selon le personnage choisi */
 const PERSOS=['MAX','LÉO','LILA','ZOÉ'];
 const parleIci=k=>!/^n_J/.test(k)||W.p.some(p=>!p.gone&&PERSOS[(p.skin|0)%4]===QUI[k]);
+/* les phrases importantes ont plusieurs voix : un seul personnage la dit, celui d'origine s'il est là */
+const SECOURS={n_J16:['n_J16_0','n_J16_2','n_J16_3'],n_J25:['n_J25_1','n_J25_2','n_J25_3'],n_J26:['n_J26_0','n_J26_1','n_J26_3']};
+const quiLeDit=k=>parleIci(k)?k:(SECOURS[k]||[]).find(parleIci);
 /* les souvenirs en arrivant quelque part */
 function souvenir(){
   const q=W.q; if(W.mode!==5||!q||q.f)return;

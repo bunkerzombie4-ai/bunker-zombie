@@ -97,7 +97,7 @@ function nina(k,d,now_){ const u=UNE[k]; if(u){W.said=W.said||{}; const v=W.said
   if(now_){W.nq=W.nq.filter(n=>n.h);if(!(W.sub&&W.sub.h))W.sub=null;} W.nq.push({k,d:d||0}); }
 function stepVoice(dt){
   if(W.sub){W.sub.t-=dt;if(W.sub.t<=0)W.sub=null;}
-  while(W.nq[0]&&!parleIci(W.nq[0].k))W.nq.shift();
+  while(W.nq[0]){const k=quiLeDit(W.nq[0].k); if(k){W.nq[0].k=k;break;} W.nq.shift();}
   const n=W.nq[0]; if(!n)return; n.d-=dt;
   if(n.d<=0&&!W.sub&&!voixOccupee()){W.nq.shift();W.sub={k:n.k,t:n.h?CHUTE(n.k)-.35:CHUTE(n.k),h:n.h,n:(W.subN=(W.subN||0)+1)};sfx(n.k);if(actx)for(const s of W.nq.slice(0,2))load(s.k);}
 }
@@ -123,6 +123,10 @@ function questOffers(p,off){
   if(MAPS[mi].road)return;
   const S=spots(mi),h=W.heli;
   if(h.st===3&&h.mi===mi&&W.z.lz){const [cx,cy]=padCenter(mi); off(cx/CELL-.5,cy/CELL-.5,150,"Monter dans l'hélico",()=>{p.aboard=true;p.down=0;p.x=cx;p.y=cy;sfx("board");});}
+  /* une pièce de l'émetteur : on la ramasse exprès */
+  if(tour&&q.s===1&&!W.z.found&&MAPS[mi].secret){const [px,py]=pieceSpot(mi); off(px,py,70,"Ramasser la pièce de radio",()=>{
+    if(W.z.found)return; W.z.found=true; W.pieces++; sfx("putake"); sfx("bell"); W.booms.push({x:center(px),y:center(py),t:.4,r:60,blue:true});
+    say("PIÈCE "+W.pieces+" / 5","Un morceau de l'émetteur",3); if(W.pieces<5)nina("n_part",.3); });}
   const [rx,ry]=S.radio;
   if(tour&&mi===5&&q.s===2)off(rx,ry,90,"Poser les cinq pièces sur la radio",()=>questStep(3,"n_souls"));
   else if(tour&&mi===5&&q.s===5)off(rx,ry,90,"Poser le cristal",()=>{q.core=false;questStep(6,"n_ready");});
@@ -212,10 +216,13 @@ function drawStory(add,label){
     });}
   if(!tour)return;
   if(q.s===1&&!W.z.found&&m.secret&&!m.road){const sp=pieceSpot(mi),[x,y]=scr(center(sp[0]),center(sp[1]));
-    add(center(sp[0])+center(sp[1]),()=>{          /* un petit boitier par terre : a vous de fouiller */
-      disc(x,y+1,8,3.5,'rgba(0,0,0,.35)');box(x-7,y-8,13,8,2,'#4a5a58','#1a201e');disc(x-3,y-4,1.8,1.8,'#16201e');G.fillStyle='#9a8448';G.fillRect(x+1,y-6,3,2);
-      G.strokeStyle='#8fa4ad';G.lineWidth=1.2;G.beginPath();G.moveTo(x+4,y-8);G.lineTo(x+8,y-14);G.stroke();
-      const tw=(now*.22)%1; if(tw<.09){const a=Math.sin(tw/.09*Math.PI);G.globalCompositeOperation='lighter';halo(x+2,y-7,8*a,8*a,'190,235,255',a*.8);G.globalCompositeOperation='source-over';}});}
+    add(center(sp[0])+center(sp[1])+6,()=>{       /* le morceau de radio : visible, sans être un phare */
+      const b=Math.sin(now*3)*2.5, Y=y-12+b, p=.5+.25*Math.sin(now*3);
+      disc(x,y+2,14,6,'rgba(0,0,0,.4)');
+      G.globalCompositeOperation='lighter';halo(x,Y,30,24,'120,220,255',p*.7);G.globalCompositeOperation='source-over';
+      box(x-13,Y-9,26,17,4,'#4f6a66','#a8e8ff');disc(x-5,Y,4.5,4.5,'#16201e');disc(x-5,Y,2,2,'#9fe8ff');G.fillStyle='#e8c85a';G.fillRect(x+2,Y-4,7,3);G.fillRect(x+2,Y+2,7,2);
+      G.strokeStyle='#cfe8f0';G.lineWidth=2;G.beginPath();G.moveTo(x+8,Y-9);G.lineTo(x+15,Y-22);G.stroke();disc(x+15,Y-22,2.4,2.4,(now*2|0)%2?'#ff5040':'#803028');
+      const me=W.p.find(p=>!p.dead&&!p.gone); if(me&&dist(me.x,me.y,center(sp[0]),center(sp[1]))<210)label(x,Y-34,'PIÈCE DE RADIO','#bfefff',13);});}
   if(q.s>=4&&mi>=5&&mi<=8){const bell=q.order[mi-5],[x,y]=wall(S.mark);
     add(center(S.mark[0])+S.mark[1]*CELL+8,()=>{box(x-19,y-24,38,42,3,'#d9d0b8','#5a5040');disc(x,y-7,12,12,BELLS[bell][1]);text(x,y+4,["I","II","III","IV"][mi-5],'#222',14);});}
   if(q.s>=3&&mi>=6&&mi<=8){const [bx,by]=S.brazier,[x,y]=scr(center(bx),center(by)),n=q.souls[mi-6],full=n>=soulNeed();

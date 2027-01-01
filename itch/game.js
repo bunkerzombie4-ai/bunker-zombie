@@ -293,15 +293,16 @@ function tresor(){
 }
 function findCache(i,p){
   const z=W.z; if(z.dc>>i&1)return; z.dc|=1<<i; sfx("putake"); sfx("bell");
-  if(i===2){if(!atoutPourTous())tresor();return;}
+  const v=W.said=W.said||{};
+  if(i===2){if(!v.atoutCache&&atoutPourTous())v.atoutCache=1;else tresor();return;}
   if(i===3){tresor();return;}
-  const libre=[1,2,3,4].some(k=>W.p.some(q=>!q.gone&&!q.perks[k])), choix=["munitions","points","fromage","soin"]; if(libre)choix.push("atout","atout");
+  const libre=[1,2,3,4].some(k=>W.p.some(q=>!q.gone&&!q.perks[k])), choix=["munitions","points","fromage","soin"]; if(libre&&!v.atoutCache)choix.push("atout");
   const c=choix[irand(choix.length)];
   if(c==="munitions"){for(const q of W.p){for(const g of q.guns){g.m=magOf(g);g.res=resOf(g);g.rl=0;} q.gren=4;} rendreFromage(); say("CACHETTE !","Munitions et grenades pour tout le monde",3);}
   else if(c==="points"){award(p,1500,p.x,p.y); say("CACHETTE !",p.name+" trouve un magot : 1500 points",3);}
   else if(c==="fromage"){donnerFromage(p); say("CACHETTE !",p.name+" trouve du super fromage",3);}
   else if(c==="soin"){for(const q of W.p){q.hp=mhp(q);q.safe=Math.max(q.safe,4);} say("CACHETTE !","Trousse de secours : tout le monde est soigné",3);}
-  else atoutPourTous();
+  else if(atoutPourTous())v.atoutCache=1;
 }
 /* les joueurs d'un meme ecran trop loin du premier sont ramenes pres de lui */
 function rapproche(){
@@ -679,9 +680,6 @@ function stepPlayer(p,inp,dt){
   if(inp.pSwitch&&p.guns.length>1){cur(p).rl=0;p.sel^=1;p.cd=.3;sfx("reload");}
   if(inp.fire||aim!==null)fire(p,aim);
   for(let i=W.items.length-1;i>=0;i--){const it=W.items[i]; if(dist(p.x,p.y,it.x,it.y)<34){W.items.splice(i,1);takeItem(it,p);}}
-  if(W.mode===5&&W.q.s===1&&!MAPS[W.mi].road&&!W.z.found&&MAPS[W.mi].secret){const s=pieceSpot(W.mi); if(dist(p.x,p.y,center(s[0]),center(s[1]))<44){
-    W.z.found=true; W.pieces++; sfx("putake"); say("PIÈCE "+W.pieces+" / 5","Un morceau de l'émetteur",3); if(W.pieces<5)nina("n_part",.3);
-  }}
 }
 function bossDown(){
   W.q.s=8; sfx("nuke"); finir();
@@ -841,7 +839,7 @@ function stepWorld(inputs,dt){
   inputs=stepVote(inputs,dt);
   W.p.forEach((p,i)=>stepPlayer(p,inputs[i]||NOIN,dt));
   rapproche(); stepExits(); stepJingles();
-  (W.z.decor||[]).forEach(d=>{if(d.c>=0&&!(W.z.dc>>d.c&1)){const p=alive().find(q=>dist(q.x,q.y,d.x,d.y)<96); if(p)findCache(d.c,p);} if(d.h>=0&&!(W.z.dc>>(2+d.h)&1)){const p=alive().find(q=>dist(q.x,q.y,d.x,d.y)<78); if(p)findCache(2+d.h,p);}});
+  (W.z.decor||[]).forEach(d=>{if(d.c>=0&&!(W.z.dc>>d.c&1)){const p=alive().find(q=>dist(q.x,q.y,d.x,d.y)<66); if(p)findCache(d.c,p);} if(d.h>=0&&!(W.z.dc>>(2+d.h)&1)){const p=alive().find(q=>dist(q.x,q.y,d.x,d.y)<62); if(p)findCache(2+d.h,p);}});
   (W.z.tables||[]).forEach(t=>{if(t.h>=0&&!(W.z.dc>>(4+t.h)&1)){const p=alive().find(q=>dist(q.x,q.y,t.x,t.y)<80); if(p){W.z.dc|=1<<(4+t.h); sfx("putake"); sfx("bell"); award(p,200,p.x,p.y); say("PIÈCES CACHÉES !",p.name+" trouve 200 pièces sur la table",2.5);}}});
   stepSurprises();
   if(W.go){doTravel();return;}
