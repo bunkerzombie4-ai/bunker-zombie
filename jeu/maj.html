@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2a1620,#0c080a 70%);color:#fff;font-family:Trebuchet MS,sans-serif}
+.c{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center}
+.r{width:24vh;height:24vh;border-radius:50%;border:.6vh solid #5f8f5a;position:relative;overflow:hidden;background:radial-gradient(circle,#12301a,#08140c)}
+.r:before{content:"";position:absolute;inset:0;background:conic-gradient(#7dff8a99,transparent 25%);animation:t 1.6s linear infinite}@keyframes t{to{transform:rotate(360deg)}}
+.r i{position:absolute;width:1.6vh;height:1.6vh;border-radius:50%;background:#ff4a3a;animation:p 1.6s infinite}@keyframes p{50%{opacity:.15}}
+h1{margin:0;font-size:5vh;color:#ffd23c;padding:0 4vw}p{margin:0;font-size:3vh;color:#cfc6d6;min-height:1.3em}
+.b{width:46vw;height:1.6vh;border-radius:1vh;border:1px solid #ffd23c;overflow:hidden;visibility:hidden}.b b{display:block;height:100%;width:0;background:#c0261c;transition:width .2s}
+s{position:absolute;top:-2vh;width:1vh;height:1vh;border-radius:50%;background:#fff;opacity:.7;animation:n linear infinite}@keyframes n{to{transform:translate(5vw,106vh)}}
+</style></head><body><div class="c">
+<div class="r"><i style="left:66%;top:28%"></i><i style="left:30%;top:62%;animation-delay:.5s"></i><i style="left:58%;top:70%;animation-delay:1s"></i></div>
+<h1 id="t">Nina scrute la radio du bunker…</h1><div class="b" id="b"><b id="i"></b></div><p id="p">Recherche de nouveautés</p></div>
+<script>
+for(let k=0;k<28;k++){const s=document.createElement('s');s.style.cssText=`left:${Math.random()*100}%;animation-duration:${4+Math.random()*6}s;animation-delay:${-Math.random()*9}s`;document.body.appendChild(s);}
+const $=i=>document.getElementById(i);
+window.majAvance=p=>{$('t').textContent='Ravitaillement en approche !';$('b').style.visibility='visible';$('i').style.width=p+'%';$('p').textContent='Mise à jour : '+p+' %';};
+window.majFini=()=>{$('t').textContent='Caisse reçue, soldat !';$('i').style.width='100%';$('p').textContent='Mise à jour installée';};
+window.majHors=()=>{$('t').textContent='La radio grésille…';$('p').textContent='Recherche impossible : on joue avec ta version';};
+</script></body></html>

@@ -91,7 +91,7 @@ const feuille=(n,s)=>{ if(!s)return n; if(typeof IMGD!=='undefined')return skinP
 let actx=null,muted=false,music=null,mbus=null,sbus=null,vbus=null,duckT=0;
 const bufs={},last={},pend={},longs=[],voulu={},dites=[];
 /* console : les paroles ne sont décodées que quand elles servent */
-const tard=n=>window.LITE&&/^([nhgck]_|rennes)/.test(n);
+const tard=n=>/^(n_[NPJ]\d|k_m|v_(intro|ch|maison|fuite))/.test(n)||(window.LITE&&/^([nhgck]_|rennes)/.test(n));
 /* une seule voix a la fois : les repliques importantes attendent leur tour, les petites phrases des joueurs sont sautees */
 let voixFin=0;
 const voixOccupee=()=>!!actx&&actx.currentTime<voixFin+.15;
@@ -106,7 +106,7 @@ const isLong=n=>/^m_/.test(n);
 function load(n){
   if(bufs[n]||pend[n]||!actx)return; pend[n]=1;
   Promise.resolve(Uint8Array.from(atob(SNDD[n]),c=>c.charCodeAt(0)).buffer).then(b=>actx.decodeAudioData(b,d=>{bufs[n]=d;pend[n]=0;
-    if(window.LITE&&tard(n)){dites.push(n); while(dites.length>3)delete bufs[dites.shift()];}   /* console : on ne garde que les dernières paroles */
+    if(tard(n)){dites.push(n); while(dites.length>(window.LITE?3:6))delete bufs[dites.shift()];}   /* console : on ne garde que les dernières paroles */
     if(isLong(n)){longs.push(n); while(longs.length>(window.LITE?2:3)){const o=longs.shift(); if(o===track||o===n){longs.push(o);break;} delete bufs[o];}}
     if(n===track&&wantMusic)startMusic();
     if(voulu[n]){const t=voulu[n];delete voulu[n];if(performance.now()-t<2500)play(n);}},()=>{pend[n]=0;})).catch(()=>{pend[n]=0;});
@@ -140,6 +140,7 @@ function setTrack(n){
 function mood(){
   if(!actx)return;
   if(W&&(W.charge||sas))return;   /* la musique de la zone est chargée après les images, pas en même temps */
+  if(W&&W.q&&W.q.f>=3){stopMusic(true);return;}
   if(!W){ juke=null; songWas=null; if(!muted)wantMusic=true; if(songTick(MENU_SONG)){stopMusic(true);return;} if(!muted)setTrack('m_title'); return; }
   const ted=W.song&&W.song.t>0?W.song.i:null;
   if(ted!==songWas){ songWas=ted; if(ted!==null){juke=null;unlock(ted);} }
@@ -683,7 +684,7 @@ function stepPlayer(p,inp,dt){
   }}
 }
 function bossDown(){
-  W.q.s=8; sfx("nuke"); nina("n_end",2,true);
+  W.q.s=8; sfx("nuke"); finir();
   for(const p of W.p){ if(p.gone)continue; award(p,10000); p.dead=false; p.down=0; p.perks=[1,1,1,1,1]; p.hp=250; p.revives=0; const g=newGun(12); g.up=true; g.lv=1; g.camo=2; g.m=magOf(g); g.res=resOf(g); const h=hasGun(p,12); if(h)Object.assign(h,g); else giveGun(p,g); }
   say("HISTOIRE TERMINÉE !","Tous les atouts + Rayon noir + 10000",6);
 }
@@ -860,6 +861,7 @@ function stepWorld(inputs,dt){
   for(const q of W.gr){q.t+=dt; if(q.t>=1.1)grenadeBoom(q.tx,q.ty,250+W.round*90,W.p[q.p]);} W.gr=W.gr.filter(q=>q.t<1.1);
   for(const it of W.items)it.t-=dt; W.items=W.items.filter(it=>it.t>0);
   if(MAPS[W.mi].marais)stepMarais(dt);
+  else if(MAPS[W.mi].maison){}
   else if(road){
     guardian(); W.roadT-=dt; if(W.roadT<=0){W.roadT=8;sfx("fog");}
     W.spawn-=dt; if(W.entry&&alive().some(p=>dist(p.x,p.y,W.entry[0],W.entry[1])>CELL*3.5))W.entry=null;

@@ -54,9 +54,11 @@ function openExit(mi){
 
 /* ---------- la voix ---------- */
 const CHUTE=k=>(NINA_DUREE[k]||NINA[k].length*.07)+.5;
-function newQuest(){return {s:0,souls:[0,0,0],ring:0,order:[0,1,2,3].sort(()=>Math.random()-.5),t:0,on:false,core:false,waitSaid:false,add:0};}
+function newQuest(){return {s:0,souls:[0,0,0],ring:0,order:[0,1,2,3].sort(()=>Math.random()-.5),t:0,on:false,core:false,waitSaid:false,add:0,f:0,ft:0,mc:0,mx:0,my:0};}
 /* Nina commente ce qui se passe vraiment */
 function arriveTalk(){
+  if(W.q&&W.q.f)return;
+  souvenir();
   if(MAPS[W.mi].road){nina("n_road",2);return;}
   if(W.mode===5&&W.q.s===1){nina(W.z.found?"n_have":"n_near",2); zoneSignal();}
   if(!W.z.power)nina("n_nopower",2);
@@ -64,7 +66,7 @@ function arriveTalk(){
 const CHAT=["n_chat1","n_chat2","n_chat3","n_chat4","n_chat5"];
 function chatter(dt){
   if(W.chatT===undefined){W.chatT=45;W.chatN=irand(CHAT.length);}
-  W.chatT-=dt; if(W.chatT<=0&&!W.sub&&!W.nq.length&&W.round>=2){W.chatT=rand(75,120); let k=CHAT[W.chatN++%CHAT.length]; if(k==="n_chat2"&&W.z.bg===7)k=CHAT[W.chatN++%CHAT.length]; nina(k);}
+  W.chatT-=dt; if(W.q&&(W.q.f||(W.mode===5&&W.q.s>=4)))return; if(W.chatT<=0&&!W.sub&&!W.nq.length&&W.round>=2){W.chatT=rand(75,120); let k=CHAT[W.chatN++%CHAT.length]; if(k==="n_chat2"&&W.z.bg===7)k=CHAT[W.chatN++%CHAT.length]; nina(k);}
 }
 /* ou chercher : la direction, vue a l'ecran, depuis le premier joueur */
 function zoneSignal(){
@@ -88,39 +90,43 @@ function pieceSpot(mi){
   let r=(W.seed+mi*104729)>>>0; for(let i=0;i<3;i++)r=(Math.imul(r,1664525)+1013904223)>>>0;
   return PIECES[key]=list.length?list[r/4294967296*list.length|0].slice(0,2):m.secret;
 }
-function initStory(){ W.q=newQuest(); W.heli={st:0,t:0,mi:0,due:0}; W.vote=null; W.sub=null; W.nq=[]; W.win=0; W.radioSaid=false; W.p.forEach(p=>p.aboard=false); if(W.mode===5)nina("n_hello",6); }
+function initStory(){ W.q=newQuest(); W.heli={st:0,t:0,mi:0,due:0}; W.vote=null; W.sub=null; W.nq=[]; W.win=0; W.radioSaid=false; W.p.forEach(p=>p.aboard=false); if(W.mode===5)prologue(); }
 /* Nina ne radote pas : les petites phrases une seule fois par partie */
 const UNE={n_ted:1,n_dogs:1,n_road:1,n_bus1:1,n_bus2:1,n_chat1:1,n_chat2:1,n_chat3:1,n_chat4:1,n_chat5:1,n_down:240,n_nopower:150,n_near:90,n_have:90};
 function nina(k,d,now_){ const u=UNE[k]; if(u){W.said=W.said||{}; const v=W.said[k]; if(v!==undefined&&(u===1||W.t-v<u))return; W.said[k]=W.t;}
-  if(now_){W.nq=[];W.sub=null;} W.nq.push({k,d:d||0}); }
+  if(now_){W.nq=W.nq.filter(n=>n.h);if(!(W.sub&&W.sub.h))W.sub=null;} W.nq.push({k,d:d||0}); }
 function stepVoice(dt){
   if(W.sub){W.sub.t-=dt;if(W.sub.t<=0)W.sub=null;}
   const n=W.nq[0]; if(!n)return; n.d-=dt;
-  if(n.d<=0&&!W.sub&&!voixOccupee()){W.nq.shift();W.sub={k:n.k,t:CHUTE(n.k),n:(W.subN=(W.subN||0)+1)};sfx(n.k);}
+  if(n.d<=0&&!W.sub&&!voixOccupee()){W.nq.shift();W.sub={k:n.k,t:n.h?CHUTE(n.k)-.35:CHUTE(n.k),h:n.h,n:(W.subN=(W.subN||0)+1)};sfx(n.k);if(actx)for(const s of W.nq.slice(0,2))load(s.k);}
 }
 
 /* ---------- ce que la radio, les cloches et l'helico proposent ---------- */
-const extractOK=()=>!MAPS[W.mi].road&&(W.round>=10||(W.mode===5&&W.q.s>=8));
+const extractOK=()=>!MAPS[W.mi].road&&!(W.q&&W.q.f)&&(W.round>=10||(W.mode===5&&W.q.s>=8));
 const BELLS=[["rouge","#ff4438"],["bleue","#3fa9ff"],["verte","#52e06a"],["jaune","#ffd23c"]];
 const soulNeed=()=>14+4*np();
 function objective(){
   if(!W||W.mode!==5||!W.q)return "";
   const q=W.q;
+  if(q.f)return OBJ_FIN[q.f-1];
   return ["Rétablir le courant du bunker","Trouver les pièces de l'émetteur : "+(W.pieces||0)+" / 5"+(MAPS[W.mi].road?"":(W.z.found?" (celle d'ici est prise)":" (il y en a une ici)")),"Apporter les pièces à la radio du bunker",
     q.souls.every(v=>v>=soulNeed())?"Survivre jusqu'à la manche 12":"Allumer les brasiers (ferme, mine, ville) : "+q.souls.filter(v=>v>=soulNeed()).length+" / 3",
     "Sonner les 4 cloches du cimetière dans le bon ordre : "+q.ring+" / 4","Rapporter le cristal au bunker, à pied",
     q.on?"Protéger la radio : "+Math.ceil(q.t)+" s":"Lancer l'émission à la radio du bunker (manche 16)","Abattre le Veilleur, au bunker","Histoire terminée : partez en hélico quand vous voulez"][q.s];
 }
 const OBJ_VOICE=["n_hello","n_parts","n_bring","n_souls","n_bells","n_core","n_ready","n_again","n_end"];
-function questStep(n,k,d){W.q.s=n;nina(k,d,true);sfx("round");}
+function questStep(n,k,d){W.q.s=n;W.nq=W.nq.filter(x=>x.h);if(!(W.sub&&W.sub.h))W.sub=null;conte(CHAPITRES[n]||[k],d);sfx("round");}
 function questOffers(p,off){
-  const mi=W.mi,q=W.q,tour=W.mode===5; if(MAPS[mi].marais)return marOffers(p,off); if(MAPS[mi].road)return;
+  const mi=W.mi,q=W.q,tour=W.mode===5; if(MAPS[mi].marais)return marOffers(p,off);
+  if(MAPS[mi].maison){const h=W.heli; if(h.st===3&&h.mi===mi){const [cx,cy]=padCenter(mi); off(cx/CELL-.5,cy/CELL-.5,150,"Monter dans l'hélico",()=>{p.aboard=true;p.down=0;p.x=cx;p.y=cy;sfx("board");});} return;}
+  if(MAPS[mi].road)return;
+  offreMarcel(off);
   const S=spots(mi),h=W.heli;
   if(h.st===3&&h.mi===mi&&W.z.lz){const [cx,cy]=padCenter(mi); off(cx/CELL-.5,cy/CELL-.5,150,"Monter dans l'hélico",()=>{p.aboard=true;p.down=0;p.x=cx;p.y=cy;sfx("board");});}
   const [rx,ry]=S.radio;
   if(tour&&mi===5&&q.s===2)off(rx,ry,90,"Poser les cinq pièces sur la radio",()=>questStep(3,"n_souls"));
   else if(tour&&mi===5&&q.s===5)off(rx,ry,90,"Poser le cristal",()=>{q.core=false;questStep(6,"n_ready");});
-  else if(tour&&mi===5&&q.s===6&&!q.on&&W.round>=16)off(rx,ry,90,"Lancer l'émission (2 minutes à tenir)",()=>{q.on=true;q.t=120;nina("n_defend",0,true);sfx("power");});
+  else if(tour&&mi===5&&q.s===6&&!q.on&&W.round>=16)off(rx,ry,90,"Lancer l'émission (2 minutes à tenir)",()=>{q.on=true;q.t=120;conte(['n_defend','n_P02',...NN(15),...J(22,23)],0);sfx("power");});
   else if(extractOK()&&!h.st&&!W.vote)off(rx,ry,90,"Radio : appeler l'hélicoptère",()=>{W.vote={t:32,yes:0,mi,arm:1.5};nina("n_vote",0,true);});
   else off(rx,ry,80,tour&&q.s<8?"Écouter Nina":"Radio",()=>{ if(W.sub)return; if(tour&&q.s===1){ if(!W.z.power)nina("n_nopower"); nina(W.z.found?"n_have":"n_near"); zoneSignal(); } else if(tour)nina(OBJ_VOICE[q.s]); else if(extractOK()&&h.st)say("L'HÉLICO EST EN ROUTE","",2); else say("La radio est muette","Elle se réveillera vers la manche 10",2); });
   if(tour&&mi===9&&q.s===4)S.bells.forEach(([x,y],i)=>off(x,y,80,"Sonner la cloche "+BELLS[i][0],()=>{
@@ -151,7 +157,7 @@ function stepStory(dt){
     else if(q.s===3){
       const k=W.mi-6;
       if(k>=0&&k<3&&q.souls[k]<soulNeed()){const [bx,by]=spots(W.mi).brazier;
-        for(const z of W.zb)if(z.dead&&!z.counted){z.counted=true;if(dist(z.x,z.y,center(bx),center(by))<260&&q.souls[k]<soulNeed()){q.souls[k]++;parts.push({x:center(bx),y:center(by),t:"+1 âme",l:.9,c:'#7fe8ff'});if(q.souls[k]===soulNeed()){sfx("power");nina("n_soul",0,true);}}}}
+        for(const z of W.zb)if(z.dead&&!z.counted){z.counted=true;if(dist(z.x,z.y,center(bx),center(by))<260&&q.souls[k]<soulNeed()){q.souls[k]++;parts.push({x:center(bx),y:center(by),t:"+1 âme",l:.9,c:'#7fe8ff'});if(q.souls[k]===soulNeed()){sfx("power");nina("n_soul",0,true);unefois('flamme',[...NN(10),...J(13,14)],1);}}}}
       if(q.souls.every(v=>v>=soulNeed())){ if(W.round>=12)questStep(4,"n_bells",4); else if(!q.waitSaid){q.waitSaid=true;nina("n_wait",4);} }
     }
     else if(q.s===6&&q.on&&W.mi===5){
@@ -163,8 +169,10 @@ function stepStory(dt){
     }
     else if(q.s===7&&W.mi===5&&!W.zb.some(z=>z.boss&&!z.dead)){spawnBoss();nina("n_again",0,true);}
   }
+  stepFin(dt);
   /* l'helico */
-  const here=h.mi===W.mi;
+  const here=W.heli.mi===W.mi;
+  if(q.f){ if(W.heli.st>=2&&here){W.chop=(W.chop||0)-dt;if(W.chop<=0){W.chop=1.9;sfx("heli");}} return; }
   if(h.st===1&&W.round>=h.due){h.st=2;h.t=0;nina("n_heli",0,true);say("L'HÉLICO ARRIVE","Montez tous à bord !",4);}
   else if(h.st===2){h.t+=dt;if(h.t>=5){h.st=3;h.t=150;}}
   else if(h.st===3){h.t-=dt;
@@ -179,7 +187,7 @@ function stepStory(dt){
 
 /* ---------- dessin ---------- */
 function drawPad(){
-  if(!W.z.lz||MAPS[W.mi].road)return; const l=spots(W.mi).lz;
+  if(!W.z.lz||(MAPS[W.mi].road&&!MAPS[W.mi].maison))return; const l=spots(W.mi).lz;
   G.save();G.transform(C,C*SE,-C,C*SE,-camu,-camv);
   G.fillStyle='#4a4d52';G.fillRect(l.x*CELL,l.y*CELL,l.w*CELL,l.h*CELL);
   for(const [a,b] of l.gate){G.fillStyle='#57544c';G.fillRect(a*CELL,b*CELL,CELL,CELL);}
@@ -237,18 +245,19 @@ function drawHeli(add){
     if(h.st===3)text(x,Y-200,'À BORD '+n+' / '+tot,'#ffe070',18);
   });
 }
+const COULEUR={'LE PÈRE':'#ffc98a','LE NARRATEUR':'#ff8a7a','MAX':'#8fc8ff','LÉO':'#ffe27a','LILA':'#e3a6ff','ZOÉ':'#ff9ac4'};
 function hudStory(){
-  const q=W.q,h=W.heli; if(!q)return;
+  const q=W.q,h=W.heli; if(!q)return; if(noirFinal())return;
   let y=W.insta>0||W.dbl>0||W.libre>0?66:8;
   const chip=(t,c)=>{G.font='bold 13px "Trebuchet MS",sans-serif';const w=G.measureText(t).width+24;box(VW/2-w/2,y,w,22,11,'rgba(8,8,14,.72)');text(VW/2,y+3,t,c,13);y+=26;};
   if(W.mode===5)chip("◆ "+objective(),'#ffe9a8');
   if(h.st===1)chip("Hélico dans "+Math.max(1,h.due-W.round)+" manche"+(h.due-W.round>1?"s":""),'#8fe8ff');
   else if(h.st===2)chip("Hélico en approche !",'#8fe8ff');
   else if(h.st===3)chip("Hélico posé : "+Math.ceil(h.t)+" s"+(h.mi!==W.mi?" ("+MAPS[h.mi].name+")":""),'#8fe8ff');
-  if(W.sub&&NINA[W.sub.k]){
+  if(W.sub&&NINA[W.sub.k]&&W.sub.k!=='n_N28'){
     G.font='bold 15px "Trebuchet MS",sans-serif';const lines=[""];
     for(const w of NINA[W.sub.k].split(" ")){const t=lines[lines.length-1];if(G.measureText(t+" "+w).width>540&&t)lines.push(w);else lines[lines.length-1]=t?t+" "+w:w;}
-    const top=W.vote?330:y+4,hh=lines.length*19+28;box(VW/2-290,top,580,hh,12,'rgba(4,18,12,.82)','#3f8f62');text(VW/2-278,top+5,"◉ NINA",'#7dffaa',12,'left');
+    const top=W.vote?330:y+4,hh=lines.length*19+28;box(VW/2-290,top,580,hh,12,'rgba(4,18,12,.82)','#3f8f62');const qui=QUI[W.sub.k]||"NINA";text(VW/2-278,top+5,"◉ "+qui,COULEUR[qui]||'#7dffaa',12,'left');
     lines.forEach((l,i)=>text(VW/2,top+21+i*19,l,'#eafff0',15));
   }
   const v=W.vote;

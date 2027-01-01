@@ -159,7 +159,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 68"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 69"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -271,7 +271,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 68",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 69",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -378,7 +378,7 @@ function encode(){
     d:z.doors.map(d=>d.open?1:0).join(''),pw:z.power?1:0,
     bd:m.wins.map(w=>z.boards[w[1]*N+w[0]]).join(''),
     bx:[z.box.i,z.box.st,z.box.w,R(z.box.t*10)/10],lb:R(W.libre*10)/10,ex:Object.entries(z.box.ex||{}).filter(([,b])=>b.st>0).map(([j,b])=>[+j,b.st,b.w,R(b.t*10)/10]),fg:[z.forge.st,z.forge.g?z.forge.g.w:0,z.forge.g?z.forge.g.camo:-1],
-    q:[W.q.s,W.pieces,...W.q.souls,W.q.ring,R(W.q.t),W.q.on?1:0,W.q.core?1:0,W.q.order.join('')],
+    q:[W.q.s,W.pieces,...W.q.souls,W.q.ring,R(W.q.t),W.q.on?1:0,W.q.core?1:0,W.q.order.join(''),W.q.f||0,R((W.q.ft||0)*10)/10,W.q.mc||0,R(W.q.mx||0),R(W.q.my||0)],
     he:[W.heli.st,W.heli.mi,R(W.heli.t*10)/10,W.heli.due],vt:W.vote?[R(W.vote.t),W.vote.yes]:0,lz:z.lz?1:0,ak:W.ask?(W.ask.kind==='bus'?3:(W.ask.kind==='retour'?4:1+W.ask.road)):0,sb:W.sub?[W.sub.k,R(W.sub.t*10)/10]:0,wn:W.win,
     it:W.items.map(i=>[R(i.x),R(i.y),i.k]),sc:[W.secret,z.found?1:0],
     sh:W.shots.slice(-5).map(q=>[R(q.x),R(q.y),R(q.x2),R(q.y2),q.c,q.k||0]),bo:W.booms.slice(-4).map(q=>[R(q.x),R(q.y),R(q.r),q.blue?1:(q.green?2:0)]),
@@ -402,7 +402,7 @@ function decode(str){
   W.fro=s.fr?{n:num(s.fr[0]),t:num(s.fr[1]),qui:String(s.fr[2]).slice(0,12)}:null;
   W.cheese=s.ch?{x:num(s.ch[0]),y:num(s.ch[1]),t:num(s.ch[2]),sx:num(s.ch[3]),sy:num(s.ch[4])}:null;
   W.mode=num(s.md);W.round=num(s.r);W.pause=s.ps?1:0;W.over=num(s.ov);W.insta=num(s.in);W.dbl=num(s.db);W.libre=num(s.lb);z.box.ex={};for(const a of s.ex||[])z.box.ex[num(a[0])]={st:num(a[1]),w:WP[a[2]]?num(a[2]):5,t:num(a[3]),owner:0};W.dogRound=!!s.dr;W.secret=num(s.sc&&s.sc[0]);z.found=!!(s.sc&&s.sc[1]);
-  { const a=Array.isArray(s.q)?s.q:[]; W.q=newQuest(); Object.assign(W.q,{s:clamp(num(a[0]),0,8),souls:[num(a[2]),num(a[3]),num(a[4])],ring:num(a[5]),t:num(a[6]),on:!!a[7],core:!!a[8]});
+  { const a=Array.isArray(s.q)?s.q:[]; W.q=newQuest(); Object.assign(W.q,{s:clamp(num(a[0]),0,8),souls:[num(a[2]),num(a[3]),num(a[4])],ring:num(a[5]),t:num(a[6]),on:!!a[7],core:!!a[8],f:clamp(num(a[10]),0,7),ft:num(a[11]),mc:clamp(num(a[12]),0,7),mx:num(a[13]),my:num(a[14])});
     if(/^[0-3]{4}$/.test(a[9]))W.q.order=Array.from(a[9],Number); W.pieces=num(a[1]); }
   { const a=Array.isArray(s.he)?s.he:[]; W.heli={st:clamp(num(a[0]),0,4),mi:MAPS[a[1]]?num(a[1]):0,t:num(a[2]),due:num(a[3])}; }
   W.vote=s.vt?{t:num(s.vt[0]),yes:num(s.vt[1])}:null; W.win=num(s.wn); W.sub=s.sb&&NINA[s.sb[0]]?{k:s.sb[0],t:num(s.sb[1])}:null;
@@ -525,6 +525,7 @@ function joinPads(){
 }
 let finSel=0;
 function over(){
+  if(W.win&&W.q&&W.q.f>=7){G.fillStyle='#000';G.fillRect(0,0,VW,VH);return;}
   G.fillStyle='rgba(20,0,0,'+clamp((W.over||1)*.5,0,.85)+')';G.fillRect(0,0,VW,VH);
   text(VW/2,120,W.win?"EXTRACTION RÉUSSIE !":"PARTIE TERMINÉE",W.win?'#ffd23c':'#e8261c',46);
   if(W.win)text(VW/2,166,W.q&&W.q.s>=8?"Vous avez gagné, et terminé l'histoire.":"Vous avez gagné !",'#6f6',20);
@@ -607,7 +608,7 @@ function game(dt){
     box(VW/2-300,VH-190,600,54,12,'rgba(10,8,14,.92)','#9fe0ff'); text(VW/2,VH-184,"Tactile, manette, clavier, vue, plein écran, voix...",'#fff',15); text(VW/2,VH-162,"tout se règle dans le menu PAUSE ("+(touchOn?"bouton pause":pads().length?"Start":"touche Échap")+")",'#9fe0ff',15); G.globalAlpha=1;}
   if(W.over>.5&&W.id)oublierPartie();
   if(net.host){ net.sent-=dt; if(net.sent<=0){net.sent=.07; net.room.presence({h:1,s:encode()}).catch(()=>{});} }
-  if(W.over){ over(); if(W.over>2){ const m=menuInput(); if(m.left)finSel=0; if(m.right)finSel=1;
+  if(W.over){ over(); if(W.over>(W.win&&W.q&&W.q.f>=7?6:2)){ const m=menuInput(); if(m.left)finSel=0; if(m.right)finSel=1;
       /* le couteau (B) ne quitte plus : il faut choisir MENU puis valider */
       if(button(VW/2-220,380,200,48,"REJOUER",finSel===0)||(m.ok&&finSel===0)){sel=W.mode;nettoyer();begin();} else if(button(VW/2+20,380,200,48,"MENU",finSel===1)||(m.ok&&finSel===1)||kp.Escape)leave(); } else finSel=0; }
   else if(paused){

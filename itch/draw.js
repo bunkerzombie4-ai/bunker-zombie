@@ -48,7 +48,7 @@ function ground(mi){
   const roomOf=(x,y)=>{let i=m.rooms.findIndex(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);if(i<0)i=m.rooms.findIndex(r=>x>=r[0]-1&&y>=r[1]-1&&x<=r[2]+1&&y<=r[3]+1);return i<0?0:i;};
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const t=+m.g[y*N+x]; if(t===EXT)continue;
-    if(m.road){cellTex(x,y,'dirt',m.marais?'#46542e':'#5c5044');continue;}
+    if(m.road){if(m.maison&&dansLogis(x,y))cellTex(x,y,'slab','#6e5238');else cellTex(x,y,'dirt',m.marais?'#46542e':(m.maison?'#6b7482':'#5c5044'));continue;}
     const st=TH.r[roomOf(x,y)%TH.r.length]; cellTex(x,y,st[0],st[1]);
   }
   if(m.road){const P=m.path.map(([a,b])=>[a*S+16,b*S+16]);g.lineJoin='round';line(P,'rgba(30,22,16,.5)',34);line(P,'rgba(150,130,100,.22)',20);g.setLineDash([6,20]);line(P,'rgba(160,230,255,.55)',4);g.setLineDash([]);}
@@ -393,6 +393,7 @@ function drawWorld(focus,dt){
     const depth=(cx+cy+1)*CELL, hide=(depth>mk+20&&Math.abs(x-hx)<52&&y-hy<118&&y-hy>-10)?.35:0;
     const block=n=>spr(n,x,y,150,190,75,140,hide), solid=j=>z.grid[j]===WALL||z.grid[j]===WINDOW;
     if(t===WALL&&m.marais){add(depth,()=>murMarais(x,y,cx,cy,hide));}
+    else if(t===WALL&&m.maison){add(depth,()=>murMaison(x,y,cx,cy,hide));}
     else if(t===WALL){const n=th===0?'wall'+((cx*7+cy*3)%11===0?2:((cx+cy*2)%5===0?1:0)):'tw'+(th-1)+(((cx*7+cy*3)%5===0)?1:0); add(depth,()=>{block(n); if(window.NOEL)neigeMur(x,y,cx,cy);});}
     else if(t===WINDOW){const w=z.winAt[i]; add(depth-20,()=>block('win'+z.boards[i]+w.axis));}
     else if(t===DOOR){const d=z.doorAt[i]; add(depth,()=>{block('door'+d.axis); if(dist(center(cx),center(cy),me.x,me.y)<150)label(x,y-90,d.p,'#fd3',15);});}
@@ -463,7 +464,7 @@ function drawWorld(focus,dt){
       if(q.ice>0){G.globalCompositeOperation='lighter';halo(x,y-42,32,56,'150,220,255',.75);G.globalCompositeOperation='source-over';G.fillStyle='rgba(220,248,255,.9)';for(let n=0;n<5;n++){const px=x+Math.cos(n*1.7+q.seed)*15,py=y-20-n*13;G.beginPath();G.moveTo(px,py-6);G.lineTo(px+3,py);G.lineTo(px,py+6);G.lineTo(px-3,py);G.fill();}}
       G.globalAlpha=1;
     });}
-  drawStory(add,label); drawHeli(add); drawMarais(add,label);
+  drawStory(add,label); drawHistoire(add,label); drawHeli(add); drawMarais(add,label);
   (z.decor||[]).forEach(d=>{const [x,y]=scr(d.x,d.y); if(x<-140||x>vw+140||y<-80||y>vh+150)return; add((d.cell[0]+d.cell[1]+1)*CELL-3,()=>meuble(d,m.base,z));});
   (z.tables||[]).forEach(t=>{const [x,y]=scr(t.x,t.y); if(x<-120||x>vw+120||y<-80||y>vh+120)return; add(t.x+t.y,()=>table(t,z));});
   if(window.NOEL)dessinNoel(mi,add,vw,vh);
@@ -637,7 +638,9 @@ function hud(locals){
     for(let i=0;i<9;i++)halo(VW/2+Math.cos(i*.7)*r*.75,cy+Math.sin(i*1.9)*r*.3,r*.55,r*.45,i%2?'255,120,30':'255,200,90',a*.7);
     G.globalCompositeOperation='source-over'; G.globalAlpha=a; G.save();G.translate(VW/2,VH/2+40);G.scale(1+k*.8,1+k*.8);text(0,-30,"KABOUM !",'#fff3b0',62);G.restore();G.globalAlpha=1; }
   if(W.msg&&W.msg[2]>0){const a=Math.min(1,W.msg[2]*2),k=1+Math.max(0,W.msg[2]-2.7)*.9;G.globalAlpha=a*.55;G.fillStyle='#000';G.fillRect(0,100,VW,W.msg[1]?84:52);G.globalAlpha=a;G.save();G.translate(VW/2,126);G.scale(k,k);G.shadowColor='#ff2010';G.shadowBlur=window.ECO?0:16;text(0,-19,W.msg[0],'#ff3a2c',38);G.restore();if(W.msg[1])text(VW/2,156,W.msg[1],'#fff',17);G.globalAlpha=1;}
+  brumeFin();
   hudStory();
+  if(noirFinal()){G.fillStyle='#000';G.fillRect(0,0,VW,VH);}
   for(const p of locals){const mh=mhp(p);let a=p.hurt>3&&p.hp<mh*.6?(p.hurt-3)*.6:0;if(!p.dead&&p.hp<mh*.4)a=Math.max(a,.35+.2*Math.sin(now*7));if(a>0){G.drawImage(redEdge(),0,0,VW,VH);if(a<.55){G.globalAlpha=1;}break;}}
 }
 let redC=null;
