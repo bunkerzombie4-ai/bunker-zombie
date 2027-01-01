@@ -159,7 +159,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 67"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 68"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -271,7 +271,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 67",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 68",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -718,6 +718,32 @@ const accueil=()=>demander(0,()=>{state='title';sel=0;});
 let suite=null; try{suite=JSON.parse(localStorage.getItem('bz_rejoindre'));localStorage.removeItem('bz_rejoindre');}catch(e){}
 if(suite&&suite.s&&Date.now()-suite.t<300000){ reprise=Object.assign({direct:1},suite.s); seats=suite.seats.map(src=>({src})); demandes.clear(); for(const i of suite.deja)demandes.add(i); state='lobby'; lstep=3; sel=reprise.mode; pick=0; }
 else if(!window.BZ_NOTUTO&&(window.LITE||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)))ouvrirTuto(accueil); else accueil();
+
+/* iPhone dans Safari : trois gestes pour jouer en grand. Une page par-dessus le jeu, lisible debout comme couché. */
+function tutoIphone(){
+  const d=document.createElement('div'); d.id='tutoip';
+  d.innerHTML='<style>#tutoip{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 20%,#3a1016,#0a070c 75%);color:#fff;font:bold 15px "Trebuchet MS",sans-serif;display:flex;overflow:auto;text-align:center;touch-action:pan-y}'
+   +'#tutoip .c{margin:auto;padding:8px 14px;max-width:760px}'
+   +'#tutoip h1{margin:0;font-size:min(19vw,21vh,96px);line-height:1.05;letter-spacing:-2px;background:linear-gradient(100deg,#ff3b2f 20%,#ffd23c 38%,#fff 48%,#ffd23c 58%,#ff3b2f 78%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,80,40,.7));animation:ipop .7s cubic-bezier(.2,2,.4,1),ibrille 2.2s linear infinite}'
+   +'#tutoip h2{margin:2px 0 8px;font-size:min(5vw,5vh,22px);color:#ffd23c}'
+   +'#tutoip ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
+   +'#tutoip li{flex:1 1 180px;background:rgba(16,12,22,.94);border:2px solid #ffd23c;border-radius:14px;padding:8px}'
+   +'#tutoip li b{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:13px;background:#a8201a;margin-right:6px}'
+   +'#tutoip li i{display:block;font-style:normal;font-size:26px;margin:4px 0;color:#7fd0ff}'
+   +'#tutoip p{margin:8px 0;font:12px sans-serif;color:#cfc6d6}'
+   +'#tutoip button{font:bold 20px "Trebuchet MS",sans-serif;color:#fff;background:#a8201a;border:3px solid #ffd23c;border-radius:12px;padding:10px 40px}'
+   +'@keyframes ipop{from{transform:scale(3);opacity:0}}@keyframes ibrille{from{background-position:100% 0}to{background-position:-100% 0}}</style>'
+   +'<div class="c"><h1>iPhone</h1><h2>Joue en GRAND avec Safari</h2><ol>'
+   +'<li><b>1</b>Tourne ton téléphone<i>📱 ↻</i></li>'
+   +'<li><b>2</b>Touche l’icône à gauche de l’adresse<i>☰ aA</i></li>'
+   +'<li><b>3</b>Choisis « Masquer la barre d’outils »<i>⛶</i></li></ol>'
+   +'<p>Des onglets restent en haut ? Réglages › Apps › Safari : désactive la barre d’onglets en paysage.</p>'
+   +'<button>C’EST PARTI ▶</button></div>';
+  document.body.appendChild(d);
+  for(const ev of ['pointerdown','touchstart'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  d.querySelector('button').addEventListener('click',()=>{audioStart();d.remove();});
+}
+{const u=navigator.userAgent; if(!suite&&!window.APK&&!window.LITE&&!window.BZ_NOTUTO&&!navigator.standalone&&/iPhone|iPod/.test(u)&&!/CriOS|FxiOS|EdgiOS/.test(u))tutoIphone();}
 
 (async()=>{
   try{
