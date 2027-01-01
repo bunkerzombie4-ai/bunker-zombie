@@ -120,7 +120,6 @@ function questOffers(p,off){
   const mi=W.mi,q=W.q,tour=W.mode===5; if(MAPS[mi].marais)return marOffers(p,off);
   if(MAPS[mi].maison){const h=W.heli; if(h.st===3&&h.mi===mi){const [cx,cy]=padCenter(mi); off(cx/CELL-.5,cy/CELL-.5,150,"Monter dans l'hélico",()=>{p.aboard=true;p.down=0;p.x=cx;p.y=cy;sfx("board");});} return;}
   if(MAPS[mi].road)return;
-  offreMarcel(off);
   const S=spots(mi),h=W.heli;
   if(h.st===3&&h.mi===mi&&W.z.lz){const [cx,cy]=padCenter(mi); off(cx/CELL-.5,cy/CELL-.5,150,"Monter dans l'hélico",()=>{p.aboard=true;p.down=0;p.x=cx;p.y=cy;sfx("board");});}
   const [rx,ry]=S.radio;

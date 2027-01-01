@@ -40,21 +40,12 @@ function souvenir(){
   if(q.s===4&&W.mi===9)unefois('dessin',[...NN(11),...J(15)],2);
 }
 
-/* ---------- Marcel, au bunker ---------- */
-let placeM=null;
-function placeMarcel(){
-  if(placeM)return placeM; const m=MAPS[5],g=m.g,R=spots(5).radio;
-  const libre=(x,y)=>[-1,0,1].every(a=>[-1,0,1].every(b=>g[(y+b)*N+x+a]==='1'))&&!(m.props||[]).some(p=>Math.abs(p[2]-x)<=1&&Math.abs(p[3]-y)<=1);
-  let best=m.start,bv=1e9;
-  for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++){ if(!libre(x,y))continue; const d=Math.hypot(x-m.start[0],y-m.start[1]),r=Math.hypot(x-R[0],y-R[1]); const v=Math.abs(d-3)+(r<3?10:0); if(v<bv){bv=v;best=[x,y];} }
-  return placeM=best;
-}
-const marcelPret=()=>[true,W.q.s>=1,W.q.s>=2,W.q.s>=3,W.q.s>=5,W.q.s>=6,W.q.s>=8][W.q.mc||0]===true;
-function offreMarcel(off){
-  if(W.mode!==5||W.mi!==5||W.q.f>1)return; const [x,y]=placeMarcel();
-  off(x,y,80,"Parler à Marcel",()=>{ if(W.t<(W.blaM||0))return;
-    const k=marcelPret()?(W.q.mc||0)+1:(W.q.mc||0); if(!k)return; W.q.mc=k;
-    const c='k_m'+k, d=NINA_DUREE[c]||6; W.blaM=W.t+d; say("MARCEL LE CHASSEUR",MARCEL_HIST[k-1],d+1); sfx(c); });
+/* ---------- Marcel, dans sa cabane du marais : il a connu le père de Nina ---------- */
+const marcelPret=()=>W.mode===5&&[true,W.q.s>=1,W.q.s>=2,W.q.s>=3,W.q.s>=5,W.q.s>=6,W.q.s>=6][W.q.mc||0]===true;
+/* rend vrai s'il avait quelque chose de neuf à dire sur la petite */
+function marcelRaconte(){
+  if(!marcelPret())return false;
+  const k=W.q.mc=(W.q.mc||0)+1, c='k_m'+k, d=NINA_DUREE[c]||6; W.marais.bla=W.t+d; say("MARCEL LE CHASSEUR",MARCEL_HIST[k-1],d+1); sfx(c); return true;
 }
 
 /* ---------- la fin ---------- */
@@ -125,8 +116,7 @@ function silhouette(x,y,a){
 function drawHistoire(add,label){
   const q=W.q,mi=W.mi,m=MAPS[mi]; if(W.mode!==5||!q)return;
   const au=(cx,cy,f)=>{const [x,y]=scr(cx*CELL,cy*CELL);add((cx+cy)*CELL,()=>f(x,y));};
-  if(mi===5){ const [cx,cy]=placeMarcel(),[x,y]=scr(center(cx),center(cy));
-    if(q.f<=1)add(center(cx)+center(cy),()=>{marcel(x,y);label(x,y-92,'MARCEL','#ffd9a0',13);if(marcelPret())label(x,y-110,'!','#ffd23c',22);});
+  if(mi===5){
     const b=W.zb.find(z=>z.boss&&!z.dead);
     if(b){const [bx,by]=scr(b.x,b.y);q.mx=b.x;q.my=b.y;add(b.x+b.y+90,()=>moufle(bx+30,by-40));}
     else if(q.s>=8&&q.mx){const [bx,by]=scr(q.mx,q.my);add(q.mx+q.my,()=>moufle(bx,by));}

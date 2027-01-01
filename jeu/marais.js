@@ -33,6 +33,7 @@ function marOffers(p,off){
   const m=W.marais; if(!m)return;
   off(13,31,210,m.pret?"Repartir en bus vers "+MAPS[m.to].name:"Le bus est encore embourbé ("+Math.ceil(m.t)+" s)",()=>{ if(!m.pret){sfx("deny");return;} W.ask={kind:'retour',to:m.to,pid:p.id,arm:.6,road:0}; });
   off(19,6,120,"Parler à Marcel",()=>{ if(W.t<(m.bla||0))return; m.bla=W.t+2.5;
+    if(!(m.coco&&!m.fini)&&marcelRaconte())return;
     if(m.fini){say("MARCEL LE CHASSEUR",MARCEL_MERCI,5);sfx("k_5");return;}
     if(m.coco){say("MARCEL LE CHASSEUR",MARCEL_COCOTTE,5);sfx("k_4");return;}
     const k=Math.min(m.parle,2); say("MARCEL LE CHASSEUR",MARCEL[k],6); sfx("k_"+(k+1)); m.parle++; if(k===2)m.dans=6; });
