@@ -156,7 +156,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#e8e0d4',13);
-  text(VW-40,VH-16,"Version 65"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 66"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -227,7 +227,8 @@ function lobby(){
   const m=menuInput(); bg();
   /* qui joue sur cet ecran */
   {
-    for(const gp of pads()){ if(!seats.some(s=>s.src===gp.index)&&(padPrev[gp.index]||[]).some(Boolean)){ const k=seats[0]; if(k&&k.src==='kb'&&!kbUsed)k.src=gp.index; else if(seats.length<4)seats.push({src:gp.index}); } }
+    for(const gp of pads()){ if(!seats.some(s=>s.src===gp.index)&&(padPrev[gp.index]||[]).some(Boolean)){ const k=seats[0];
+      if(reprise&&reprise.direct){const perdu=seats.findIndex(s=>typeof s.src==='number'&&!pads().some(q=>q.index===s.src)); if(perdu>=0){seats[perdu].src=gp.index;continue;}} if(k&&k.src==='kb'&&!kbUsed)k.src=gp.index; else if(seats.length<4)seats.push({src:gp.index}); } }
     if((kp.Space||kp.Enter)&&!seats.some(s=>s.src==='kb')&&seats.length<4){seats.push({src:'kb'});m.ok=false;}
   }
   /* chaque joueur qui s'ajoute choisit : compte ou pas */
@@ -252,7 +253,7 @@ function lobby(){
     sel=reprise.mode; box(VW/2-300,108,600,170,16,'rgba(10,8,14,.93)','#ffd23c');
     text(VW/2,128,"REPRENDRE LA PARTIE",'#ffd23c',30); text(VW/2,178,MNAMES[reprise.mode]+"  ·  manche "+reprise.round,'#fff',22);
     text(VW/2,220,reprise.p.map(p=>p.n+" : "+p.pts+" pts").join("     "),'#cfc6d6',15); launch=true;
-    const der=partieAReprendre(compteDe(0)),estDer=der&&reprise.id===der.id&&reprise.round===der.round, autre=estDer?secoursDe(compteDe(0)):der;
+    const der=partieAReprendre(compteDe(0)),estDer=der&&reprise.id===der.id&&reprise.round===der.round, autre=reprise.direct?null:(estDer?secoursDe(compteDe(0)):der);
     if(autre){ const dos=!estDer; if(button(VW/2-170,240,340,32,dos?"Revenir à la dernière sauvegarde":"Sauvegarde de secours (manche "+autre.round+")",false)||m.up||m.dn){click.hit=false;reprise=autre;play('buy');} }
   } else {
     sel=5; modeCard(VW/2-300,84,600,232,true,'adv',true); launch=true;
@@ -267,7 +268,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 65",'#ffd23c',12,'right');
+  if(launch) text(VW-12,6,"Version 66",'#ffd23c',12,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -280,8 +281,9 @@ let traceVue='';
 function trace(e){ if(e===traceVue)return; traceVue=e; try{if(e)localStorage.setItem('bz_trace',e);else localStorage.removeItem('bz_trace');}catch(x){} }
 addEventListener('pagehide',()=>trace(''));
 /* console : un court ecran de chargement, qui prepare les images une par une */
-let sas=null;
+let sas=null,vuMi=-1;
 function ouvrirSas(){
+  vuMi=W.mi;
   const e=[()=>ground(W.mi)];
   for(const n of ['zomb0','zomb1','zomb2','dog'])e.push(()=>A(n));
   W.p.forEach((p,i)=>{for(const b of ['legs','hero0','dive'])e.push(()=>A(fe(b,p),HUE[i])); const g=cur(p); if(g)e.push(()=>A(fe('hero'+(WP[g.w].sheet||g.w),p),HUE[i]));});
@@ -335,7 +337,6 @@ function alleger(){
   if(music){try{music.stop();}catch(e){} music=null;}
   for(const n of longs.slice()){delete bufs[n];} longs.length=0;
   for(const n of dites)delete bufs[n]; dites.length=0;
-  for(const n in img){ if(!/^(zomb|dog|mask)/.test(n))continue; const vieux=img[n],src=vieux.src,i=new Image(); vieux.onload=vieux.onerror=null; vieux.src=''; i.src=src; img[n]=i; }
   warm='';
 }
 function join(){
@@ -485,6 +486,20 @@ function localInput(seat){
 }
 let kbUsed=false;
 addEventListener('keydown',e=>{ if(!XBOX&&performance.now()-padAt>500&&/^(Key|Space|Shift)/.test(e.code||''))kbUsed=true; });
+/* console : un joueur de plus sur le même écran. On sauvegarde, on recharge la page (toute la mémoire est vidée) et on reprend à plusieurs. */
+let relance=null;
+function relancerAPlusieurs(src){
+  const s2=seats.map(s=>s.src).concat(src);
+  try{ sauverAuto(); localStorage.setItem('bz_rejoindre',JSON.stringify({t:Date.now(),s:instantane(),seats:s2,deja:seats.map((s,i)=>i)})); if(!localStorage.getItem('bz_rejoindre'))return false; }catch(e){return false;}
+  relance={t:2,n:s2.length}; stopMusic(); songStop(); return true;
+}
+function ecranRelance(dt){
+  relance.t-=dt; G.fillStyle='#0a0c10';G.fillRect(0,0,VW,VH);
+  text(VW/2,VH/2-60,"Le joueur "+relance.n+" arrive !",PCOL[relance.n-1]||'#ffd23c',30);
+  text(VW/2,VH/2-8,"Partie sauvegardée. Le jeu redémarre pour vider la mémoire...",'#fff',18);
+  text(VW/2,VH/2+30,"Ensuite : choisissez vos comptes, puis REPRENDRE",'#8f8',15);
+  if(relance.t<=0&&!relance.parti){relance.parti=true; location.reload();}
+}
 /* toute nouvelle manette qui appuie sur un bouton devient un joueur */
 function joinPads(){
   for(const gp of pads()){
@@ -495,6 +510,7 @@ function joinPads(){
     const perdu=seats.findIndex(s=>typeof s.src==='number'&&!pads().some(q=>q.index===s.src));
     if(perdu>=0){ seats[perdu].src=gp.index; const q=W.p.find(p=>p.seat===perdu); say((q?q.name:"Joueur "+(perdu+1))+" : manette retrouvée","",2); play('buy'); return; }
     if(W.p.length>=4||W.over)continue;
+    if(XBOX&&!net.host&&!W.charge&&relancerAPlusieurs(gp.index))return;
     seats.push({src:gp.index});
     const p=newPlayer('seat'+(seats.length-1),"J"+(W.p.length+1)); p.seat=seats.length-1; equiper(p,atoutsPlace(p.seat));
     const q=alive()[0]||W.p[0]; p.x=q.x;p.y=q.y;p.safe=3; W.p.push(p); say(p.name+" rejoint la partie","La horde devient plus forte",2.5); play('buy');
@@ -555,7 +571,9 @@ function fenetreBrume(invite){
 }
 function game(dt){
   if(sas){trace('2 chargement');ecranSas(dt);return;}
-  joinPads(); if(state!=='play')return;
+  if(relance){ecranRelance(dt);return;}
+  if(XBOX&&W.mi!==vuMi&&!W.charge&&!W.travel){ouvrirSas(); ecranSas(0); return;}   /* nouvelle zone : on la prépare petit à petit */
+  joinPads(); if(relance)return; if(state!=='play')return;
   if(net.host&&!W.over)for(const q of guests()){ if(W.p.some(p=>p.id===q.peer))continue; const old=W.p.findIndex(p=>p.gone&&p.seat===undefined); if(old<0&&W.p.length>=4)continue;
     const p=equiper(newPlayer(q.peer,"Ami "+(old<0?W.p.length:old)),q.presence.cp),a=alive()[0]||W.p[0];p.x=a.x;p.y=a.y;p.safe=3;if(old<0)W.p.push(p);else W.p[old]=p;delete net.seen[q.peer];say(p.name+" rejoint la partie","La horde devient plus forte",2.5);play('buy'); }
   const inputs=W.p.map(p=>{
@@ -693,7 +711,10 @@ function frame1(t){
 }
 requestAnimationFrame(frame);
 const accueil=()=>demander(0,()=>{state='title';sel=0;});
-if(!window.BZ_NOTUTO&&(window.LITE||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)))ouvrirTuto(accueil); else accueil();
+/* redémarrage demandé par l'arrivée d'un joueur : on va droit à la reprise, une seule fois */
+let suite=null; try{suite=JSON.parse(localStorage.getItem('bz_rejoindre'));localStorage.removeItem('bz_rejoindre');}catch(e){}
+if(suite&&suite.s&&Date.now()-suite.t<300000){ reprise=Object.assign({direct:1},suite.s); seats=suite.seats.map(src=>({src})); demandes.clear(); for(const i of suite.deja)demandes.add(i); state='lobby'; lstep=3; sel=reprise.mode; pick=0; }
+else if(!window.BZ_NOTUTO&&(window.LITE||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)))ouvrirTuto(accueil); else accueil();
 
 (async()=>{
   try{

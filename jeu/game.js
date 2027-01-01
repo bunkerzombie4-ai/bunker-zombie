@@ -139,7 +139,7 @@ function setTrack(n){
 /* la musique suit l'action : un theme par carte, brume sur les chemins, stress, et la chanson des oursons */
 function mood(){
   if(!actx)return;
-  if(W&&W.charge)return;
+  if(W&&(W.charge||sas))return;   /* la musique de la zone est chargée après les images, pas en même temps */
   if(!W){ juke=null; songWas=null; if(!muted)wantMusic=true; if(songTick(MENU_SONG)){stopMusic(true);return;} if(!muted)setTrack('m_title'); return; }
   const ted=W.song&&W.song.t>0?W.song.i:null;
   if(ted!==songWas){ songWas=ted; if(ted!==null){juke=null;unlock(ted);} }

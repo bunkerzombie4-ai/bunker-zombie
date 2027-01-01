@@ -310,16 +310,25 @@ function ecranSaisie(){
   if(ch==='OK'||kp.Enter||(pads().length&&m.start)){kp.Enter=false;click.hit=false;valider();return;}
   if(ch!==null){taper(ch);cpMsg="";}
 }
-const rang={liste:null,etat:'',tri:0};
+const rang={liste:null,etat:'',tri:0,essai:0,t:0};
+/* lecture directe, avec un second moyen si le premier échoue (certains téléphones) */
+function lireClassement(){
+  return appel('classement_bunker').catch(()=>new Promise((ok,ko)=>{const x=new XMLHttpRequest(); x.open('GET',CL_URL+'/classement_bunker.json'); x.timeout=8000;
+    x.onload=()=>{if(x.status!==200)return ko(new Error(x.status)); try{ok(JSON.parse(x.responseText));}catch(e){ko(e);}}; x.onerror=x.ontimeout=()=>ko(new Error('net')); x.send();}));
+}
+function chargerClassement(){
+  const n=++rang.essai; rang.etat='...'; rang.t=performance.now();
+  lireClassement().then(v=>{ if(n!==rang.essai)return;
+    rang.liste=Object.values(v||{}).filter(a=>a&&typeof a.n==='string').map(a=>({n:a.n.slice(0,12),xp:+a.xp||0,best:+a.best||0,k:+a.k||0})); rang.etat=''; ecrit('bz_rang',rang.liste);
+  }).catch(e=>{ if(n===rang.essai)rang.etat=/40[13]/.test(e.message)?'regles':'hors'; });
+}
 const TRIS=[["XP",'xp'],["MEILLEURE MANCHE",'best'],["ZOMBIES",'k']];
 function ouvrirClassement(){
-  state='rang';rang.liste=null;rang.tri=0;click.hit=false;
+  state='rang';rang.tri=0;click.hit=false;
+  const garde=lit('bz_rang',null); rang.liste=Array.isArray(garde)?garde:null;
   if(!CL_URL){rang.etat='claude';return;}
-  rang.etat='...';
-  const c=compteDe(cpPlace);
-  (c?synchro(c):Promise.resolve()).then(()=>appel('classement_bunker')).then(v=>{
-    rang.liste=Object.values(v||{}).filter(a=>a&&typeof a.n==='string').map(a=>({n:a.n.slice(0,12),xp:+a.xp||0,best:+a.best||0,k:+a.k||0}));rang.etat='';
-  }).catch(e=>{rang.etat=/40[13]/.test(e.message)?'regles':'hors';});
+  chargerClassement();   /* tout de suite, sans attendre l'envoi du compte */
+  const c=compteDe(cpPlace); if(c)synchro(c).then(()=>{if(state==='rang')chargerClassement();},()=>{});
 }
 function ecranClassement(){
   const m=menuInput(); bg();
@@ -327,8 +336,11 @@ function ecranClassement(){
   if(m.left)rang.tri=(rang.tri+2)%3; if(m.right)rang.tri=(rang.tri+1)%3;
   TRIS.forEach((t,i)=>{if(button(VW/2-318+i*214,74,208,34,t[0],rang.tri===i))rang.tri=i;});
   const msg={'claude':"Le classement marche sur la version itch.io.",'...':"Chargement...",'regles':"Le classement n'est pas encore activé dans la base.",'hors':"Pas de réseau pour l'instant."}[rang.etat];
-  if(msg)text(VW/2,260,msg,'#fff',18);
+  if(rang.etat==='...'&&performance.now()-rang.t>18000){rang.essai++;rang.etat='hors';}
+  if(rang.etat==='hors'&&(button(VW/2-130,VH-52,260,38,"Réessayer",true)||m.ok)){click.hit=false;chargerClassement();}
+  if(msg&&!(rang.liste&&rang.liste.length))text(VW/2,260,msg,'#fff',18);
   else if(rang.liste){
+    if(msg)text(VW/2,108,rang.etat==='...'?"Mise à jour...":msg+" Voici le dernier classement reçu.",'#ffd86a',12);
     const k=TRIS[rang.tri][1], l=[...rang.liste].sort((a,b)=>b[k]-a[k]||b.xp-a.xp), moi=compteDe(cpPlace);
     if(!l.length)text(VW/2,260,"Personne pour l'instant : à toi la première place !",'#fff',18);
     l.slice(0,10).forEach((a,i)=>{const y=124+i*32, je=moi&&a.n===moi.n&&a.xp===moi.xp;
@@ -384,7 +396,7 @@ function reprendre(s){
   W.p.forEach(p=>{ const a=s.p.find(q=>q.n===p.name)||s.p.find(q=>q.seat===p.seat); if(!a)return;
     Object.assign(p,{pts:a.pts,guns:JSON.parse(JSON.stringify(a.guns)),sel:a.sel,perks:[0,1,2,3,4].map(k=>a.perks[k]||0),gren:a.gren,cheese:a.cheese,from:!!(a.from||a.cheese),kills:a.kills,revives:a.revives}); });
   W.q=Object.assign(newQuest(),s.q); W.pieces=s.pieces; W.secret=s.secret; W.said=Object.assign({},s.said); W.nq=[]; W.sub=null;
-  enterZone(s.mi); W.round=s.round-1; W.pause=4;
+  enterZone(s.mi); W.round=Math.max(0,s.round-1); W.pause=4;
   /* pas d'XP deux fois pour la même manche */
   W.suivi={}; for(const p of W.p){const c=p.seat!==undefined&&compteDe(p.seat); if(c)W.suivi[p.id]={k:p.kills||0,r:s.round,fin:false,gain:0,n:c.n};}
   say("PARTIE REPRISE","Manche "+romain(s.round)+" · "+MAPS[s.mi].name,4);
@@ -420,7 +432,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 62",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 66",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];
