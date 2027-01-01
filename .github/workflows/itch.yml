@@ -1,0 +1,30 @@
+name: Envoi vers itch.io
+# envoie le dossier itch/ sur la page du jeu dès qu'il change (clé : secret BUTLER_API_KEY)
+on:
+  push:
+    branches: [main]
+    paths: ['itch/**', '.github/workflows/itch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: itch
+  cancel-in-progress: true
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer le jeu
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "::warning::Secret BUTLER_API_KEY absent : rien n'a été envoyé."
+            exit 0
+          fi
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          version=$(sed -n '2s/^n=//p' jeu/maj.txt)
+          ./butler-bin/butler push itch bunkzom/bunker-zombie:html5 --userversion "$version"

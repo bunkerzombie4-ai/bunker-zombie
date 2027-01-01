@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bunker Zombie</title>
+<meta name="claude:search" content="Bunker Zombie, un jeu de survie contre des zombies, de 1 à 4 joueurs, à la manette, au clavier ou au tactile. Vue isométrique, cinq cartes et une tournée en bus, boîte mystère, atouts et manches de plus en plus dures.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Trebuchet MS",sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+#fs{position:fixed;right:8px;top:8px;z-index:3;padding:8px 14px;border-radius:8px;border:2px solid #ffd23c;background:rgba(20,10,10,.8);color:#fff;font:bold 14px "Trebuchet MS",sans-serif;cursor:pointer}
+body.playing #fs{display:none}
+body.playing.fsok #fs{display:block}
+#touch{display:none;position:fixed;inset:0;pointer-events:none}
+body.touch.playing #touch{display:block}
+#stick,#touch button{pointer-events:auto;position:absolute;touch-action:none}
+#stick{left:18px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25)}
+#zone{pointer-events:auto;position:absolute;left:0;top:56px;bottom:0;width:46%;touch-action:none}
+#stick{opacity:.45;pointer-events:none!important}
+#stick.actif{opacity:1}
+body.paused #touch{display:none!important}
+body.playing.touch.fsok:not(.paused) #fs{display:none}
+#edbar{display:none;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;text-align:center;color:#fff;font-size:14px;background:rgba(10,8,14,.92);border:2px solid #ffd23c;border-radius:12px;padding:12px 16px;width:min(330px,80vw)}
+#edbar button{margin:10px 6px 0;padding:10px 18px;border-radius:8px;border:2px solid #ffd23c;background:#8e1512;color:#fff;font:bold 14px "Trebuchet MS",sans-serif}
+body.edit #touch{display:block!important}
+body.edit #edbar{display:block}
+body.edit #fs,body.nofs #fs{display:none!important}
+body.edit #zone{display:none}
+body.edit #touch button{border-style:dashed;border-color:#ffd23c}
+#touch button.tenu{transform:scale(1.2);background:rgba(200,40,20,.9)}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+#touch button{width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,10,10,.55);color:#fff;font:bold 11px "Trebuchet MS",sans-serif}
+#touch [data-k=fire]{right:18px;bottom:90px;width:84px;height:84px;background:rgba(170,30,20,.6)}
+#touch [data-k=use]{right:110px;bottom:84px}
+#touch [data-k=knife]{right:110px;bottom:150px}
+#touch [data-k=reload]{right:24px;bottom:182px}
+#touch [data-k=switch]{right:92px;bottom:216px}
+#touch [data-k=nade]{right:176px;bottom:84px}
+#touch [data-k=dive]{right:176px;bottom:150px}
+#touch [data-k=cheese]{right:170px;bottom:216px;display:none;border-color:#ffd23c}
+body.fromage #touch [data-k=cheese],body.edit #touch [data-k=cheese]{display:block}
+#touch [data-k=cheese].vide{opacity:.4}
+#nbf{position:absolute;right:-2px;top:-4px;min-width:16px;border-radius:8px;background:#c0261c;font:bold 12px sans-serif;line-height:16px}
+#touch button svg{width:40px;height:40px;pointer-events:none;display:block;margin:auto}
+#touch [data-k=fire] svg{width:54px;height:54px}
+#touch button:not([data-k=pause]){padding:0}
+body.guide:not(.edit) #touch{display:none!important}
+#touch [data-k=pause]{left:50%;top:6px;width:44px;height:32px;border-radius:8px;margin-left:-22px}
+</style>
+</head>
+<body>
+<canvas id="cv" width="960" height="540" aria-label="Jeu Bunker Zombie"></canvas>
+<div id="studio" style="position:fixed;inset:0;z-index:20;background:#0c080a;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;transition:opacity .5s">
+<img alt="Le P'tit Fournil Games" src="data:image/png;base64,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" style="width:min(76vh,80vw,512px);image-rendering:pixelated">
+<div style="color:#ffd27a;font:bold 14px 'Trebuchet MS',sans-serif;margin-top:8px">Chargement...</div></div>
+<script>(function(){var d=document.getElementById('studio'),t0=Date.now(),iv=setInterval(function(){var pret=false;try{pret=loaded>=IMGS.length+1}catch(e){}
+if(window.BZ_NOLOGO||(pret&&Date.now()-t0>2800)||Date.now()-t0>40000){clearInterval(iv);window.__pret=!!pret;d.style.opacity=0;setTimeout(function(){d.remove()},600)}},100)})();</script>
+<button id="fs">Plein écran</button>
+<div id="touch">
+  <div id="zone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button data-k="fire" aria-label="Tirer"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#ffd23c" stroke="#fff" stroke-width="2.5" d="M17 24C17 13 21 7 24 5c3 2 7 8 7 19z"/><path fill="#d99a3a" stroke="#fff" stroke-width="2.5" d="M17 24h14v15H17z"/><path d="M15 43h18"/></svg></button>
+  <button data-k="use" aria-label="Action"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#f6c9a4" stroke="#fff" stroke-width="2.5" d="M14 26V14a3 3 0 016 0v9-13a3 3 0 016 0v13-11a3 3 0 016 0v12-7a3 3 0 016 0v15c0 8-5 12-12 12-8 0-10-5-16-14-1-3 3-5 5-2z"/></svg></button>
+  <button data-k="knife" aria-label="Couteau"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#dfe6ee" d="M41 6C28 8 19 17 15 27l6 6C32 29 40 20 41 6z"/><path d="M11 25l12 12"/><path stroke="#c98a4a" stroke-width="7" d="M14 34l-7 7"/></svg></button>
+  <button data-k="reload" aria-label="Recharger"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#aab4c0" d="M22 6h13l-2 22H20z"/><path stroke="#ffd23c" d="M25 11h6M24 17h6"/><path fill="#f6c9a4" stroke="#f6c9a4" d="M9 30c4-2 8-1 11 2h14c3 0 3 5 0 5H23l-3 6H9z"/></svg></button>
+  <button data-k="switch" aria-label="Changer d’arme"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke-width="2" d="M6 7h22v6H17l-3 8H8l3-8H6z"/><path fill="#ffd23c" stroke="#ffd23c" stroke-width="2" d="M42 29H20v6h11l3 8h6l-3-8h5z"/><path d="M34 8c6 2 8 7 8 13m-4-3l4 4 3-5M14 40c-6-2-8-7-8-13m4 3l-4-4-3 5"/></svg></button>
+  <button data-k="nade" aria-label="Grenade"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="23" cy="29" r="13" fill="#5f9a46"/><path d="M11 29h24M23 17v25"/><path fill="#aab4c0" d="M18 10h11v7H18z"/><path d="M29 11c7 0 9 6 9 13"/><circle cx="14" cy="10" r="4"/></svg></button>
+  <button data-k="cheese" aria-label="Super fromage"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#ffd23c" d="M5 27L40 12l3 11v15H5z"/><path d="M5 27h38"/><circle cx="14" cy="33" r="2.5" fill="#c98f10" stroke="none"/><circle cx="26" cy="32" r="3.5" fill="#c98f10" stroke="none"/><circle cx="36" cy="34" r="2" fill="#c98f10" stroke="none"/><circle cx="30" cy="21" r="2.5" fill="#c98f10" stroke="none"/></svg><b id="nbf"></b></button>
+  <button data-k="dive" aria-label="Plonger"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="38" cy="19" r="5" fill="#fff"/><path stroke-width="5" d="M31 22L18 27M28 23l5 10 8 2M29 21l-3-10 8-4M18 27L9 22M18 27l-6 10-8 1"/><path stroke="#9fe0ff" d="M22 42h20M32 46h10"/></svg></button>
+  <button data-k="pause">II</button>
+</div>
+<div id="edbar">Reste appuyé sur un bouton et glisse-le où tu veux.<br>Le stick de gauche apparaît tout seul sous ton pouce.<br><button id="eddef">Par défaut</button><button id="edok">Terminer</button></div>
+<script>window.LITE=/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent)||!!window.BZ_XBOX;</script>
+<script>window.ECO=/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent)||!!window.BZ_ECO;</script>
+<script>window.NOEL=true; /* false = jeu sans la mise a jour de Noel */</script>
+<script>window.ITCH=1;</script>
+<script src="maps.js"></script>
+<script src="noel.js"></script>
+<script src="extra.js"></script>
+<script src="peer.js"></script>
+<script src="nina.js"></script>
+<script src="music.js"></script>
+<script src="game.js"></script>
+<script src="quest.js"></script>
+<script src="ancres.js"></script>
+<script src="draw.js"></script>
+<script src="beau.js"></script>
+<script src="netpeer.js"></script>
+<script src="bus.js"></script>
+<script src="marais.js"></script>
+<script src="touches.js"></script>
+<script src="compte.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
