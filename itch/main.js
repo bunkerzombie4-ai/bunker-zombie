@@ -815,6 +815,7 @@ function tutoIphone(){
     :APPLI_TIERCE
     ?'<h2>Ouvre d’abord le jeu dans Safari</h2><p>Ici tu es dans une autre application (Snapchat, Google…) : le plein écran y est impossible.</p>'
       +'<ol>'+etape(1,'Ouvre <em>Safari</em> (la boussole bleue)')+etape(2,'Tape l’adresse :<br><em class="url">bunkzom.itch.io/bunker-zombie</em>')+'</ol>'
+      +'<a class="safari" href="x-safari-https://bunkzom.itch.io/bunker-zombie" target="_top">🧭 OUVRIR DANS SAFARI</a><p>Rien ne se passe ? Suis les 2 étapes ci-dessus.</p>'
     :'<h2>Le vrai plein écran : une icône du jeu (à faire une seule fois)</h2><ol>'
       +etape(1,'En bas de Safari, touche <em>•••</em> puis <em>Partager</em> (ou directement '+partage+')')
       +etape(2,'Fais défiler et touche <em>Sur l’écran d’accueil</em><small>Absent ? « En voir plus » ou « Modifier les actions »</small>')
@@ -832,6 +833,7 @@ function tutoIphone(){
    +'#tutoip em{font-style:normal;color:#7fd0ff}#tutoip em.url{user-select:text;-webkit-user-select:text;font-size:15px}'
    +'#tutoip small{display:block;font-size:11px;color:#cfc6d6;font-weight:normal}'
    +'#tutoip p{margin:6px 0;font:12px sans-serif;color:#cfc6d6}#tutoip p.alt{color:#fff}'
+   +'#tutoip a.safari{display:inline-block;margin:10px 0 0;padding:12px 26px;border-radius:12px;background:#1d6fe0;border:3px solid #7fd0ff;color:#fff;font-size:19px;text-decoration:none}'
    +'#tutoip button{margin-top:4px;font:bold 18px "Trebuchet MS",sans-serif;color:#fff;background:#a8201a;border:3px solid #ffd23c;border-radius:12px;padding:8px 34px}</style>'
    +'<div class="c"><h1>iPhone</h1>'+corps+'<button>'+(navigator.standalone?'OK':'JOUER ▶')+'</button></div>';
   document.body.appendChild(d);
