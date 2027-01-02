@@ -160,7 +160,7 @@ function salle(){ if(hall)return hall; const c=actx.createConvolver(),n=actx.sam
   for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}
   c.buffer=ir; hall=actx.createGain(); hall.gain.value=.3; hall.connect(c); c.connect(vbus); return hall; }
 let voixOff=false; try{voixOff=localStorage.getItem("bz_voix")==="0";}catch(e){}
-function play(n,gap){
+function play(n,gap){ if(n.charCodeAt(0)===104&&n.charCodeAt(1)===95)noterParole(n);
   if(window.NOEL&&(n==='howl'||n==='dogatk')){n='cerf';gap=1.5;}
   bonusFx(n);
   if(muted||!actx||(voixOff&&n.startsWith("h_")))return;

@@ -261,7 +261,7 @@ function hudStory(){
   if(h.st===1)chip("Hélico dans "+Math.max(1,h.due-W.round)+" manche"+(h.due-W.round>1?"s":""),'#8fe8ff');
   else if(h.st===2)chip("Hélico en approche !",'#8fe8ff');
   else if(h.st===3)chip("Hélico posé : "+Math.ceil(h.t)+" s"+(h.mi!==W.mi?" ("+MAPS[h.mi].name+")":""),'#8fe8ff');
-  if(W.sub&&NINA[W.sub.k]&&W.sub.k!=='n_N28'){
+  if(W.sub&&NINA[W.sub.k]&&W.sub.k!=='n_N28'&&bulleSub!==W.sub.k){
     G.font='bold 15px "Trebuchet MS",sans-serif';const lines=[""];
     for(const w of NINA[W.sub.k].split(" ")){const t=lines[lines.length-1];if(G.measureText(t+" "+w).width>540&&t)lines.push(w);else lines[lines.length-1]=t?t+" "+w:w;}
     const top=W.vote?330:y+4,hh=lines.length*19+28;box(VW/2-290,top,580,hh,12,'rgba(4,18,12,.82)','#3f8f62');const qui=QUI[W.sub.k]||"NINA";text(VW/2-278,top+5,"◉ "+qui,COULEUR[qui]||'#7dffaa',12,'left');

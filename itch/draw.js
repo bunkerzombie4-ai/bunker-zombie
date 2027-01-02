@@ -131,8 +131,8 @@ function prepare(){
 /* ---------- qualite automatique selon la fluidite ---------- */
 let Q=window.ECO?0:(window.LITE&&!window.BEAU?1:2),slow=0,fast=0,perfT=0;
 function perf(){const t=performance.now(),d=t-perfT;perfT=t;if(d>200||d<=0)return;
-  if(d>24){slow+=d;fast=0;}else{fast+=d;slow=Math.max(0,slow-d);}
-  if(slow>1500&&Q>0){Q--;slow=0;fit();}}
+  if(d>(window.ECO?48:24)){slow+=d;fast=0;}else{fast+=d;slow=Math.max(0,slow-d);}
+  if(slow>(window.ECO?4000:1500)&&Q>0){Q--;slow=0;if(window.ECO&&!Q)lent=true;fit();}}
 
 /* ---------- lumieres ---------- */
 const glows={};
@@ -353,7 +353,7 @@ function camera(focus,dt){
   if(shake>0){camu+=rand(-1,1)*shake*16;camv+=rand(-1,1)*shake*12;}
 }
 function drawWorld(focus,dt){
-  camera(focus,dt); if(!pane||pane.first){perf(); sweep(); prepare();}
+  camera(focus,dt); if(!pane||pane.first){perf(); sweep(); prepare(); bulleSub=null;}
   const mi=W.mi,m=MAPS[mi],th=m.th,z=W.z,vw=VW/zoom,vh=VH/zoom;
   if(!pane||pane.first){if(Q>0)emitFx(); stepParts(dt);}
   G.fillStyle='#0a0c0c';G.fillRect(0,0,VW,VH);
@@ -514,10 +514,10 @@ function drawWorld(focus,dt){
   if(Q>0){
   LG.globalCompositeOperation='source-over';LG.globalAlpha=1;LG.fillStyle=vue===3&&!pane?'#c4c2c8':AMB[th];LG.fillRect(0,0,LW,LH);LG.globalCompositeOperation='lighter';
   const L=(x,y,rx,ry,rgb,a)=>{const kx=LW/vw,ky=LH/vh;if(x+rx<0||x-rx>vw||y+ry<0||y-ry>vh||a<=0)return;LG.globalAlpha=Math.min(1,a);LG.drawImage(glow(rgb),(x-rx)*kx,(y-ry)*ky,rx*2*kx,ry*2*ky);};
-  W.p.forEach(p=>{if(p.gone||p.dead)return;const [x,y]=scr(p.x,p.y);L(x,y-30,250,190,'255,236,210',.95);
+  W.p.forEach(p=>{if(p.gone||p.dead)return;const [x,y]=scr(p.x,p.y);L(x,y-30,250,190,'255,236,210',.62);decouper(visible(p.x,p.y,330),vw,vh,()=>L(x,y-20,330,230,'255,232,200',.55));
     for(let k=1;k<=3;k++){const [fx2,fy2]=scr(p.x+Math.cos(p.a)*k*105,p.y+Math.sin(p.a)*k*105);L(fx2,fy2-16,70+k*34,48+k*22,'255,244,215',.5-k*.08);}
     if(p.firing>0)L(x,y-30,260,200,'255,200,110',.8);});
-  for(const [n,k,px,py] of z.props||m.props){const [x,y]=scr(center(px),center(py));if(k==='lamp'){const f=.9+Math.sin(now*7+px)*.05+(Math.sin(now*23+py*3)>.97?-.45:0);L(x,y-20,260,170,THC[th],f);L(x,y-190,70,70,'255,235,190',f);}else if(k==='big')L(x,y-70,150,120,'255,190,100',.42);}
+  for(const [n,k,px,py] of z.props||m.props){const [x,y]=scr(center(px),center(py));if(k==='lamp'){const f=.9+Math.sin(now*7+px)*.05+(Math.sin(now*23+py*3)>.97?-.45:0);L(x,y-20,260,170,THC[th],f*.62);decouper(visibleFixe(center(px),center(py),330),vw,vh,()=>L(x,y-10,310,200,THC[th],f*.62));L(x,y-190,70,70,'255,235,190',f);}else if(k==='big')L(x,y-70,150,120,'255,190,100',.42);}
   for(const [k,ox,oy,par] of m.objs){ if(k===6&&z.exits&&z.exits.some(e=>e.par===par))continue; const [x,y]=scr(center(ox),center(oy));
     if(k===1&&(z.power||!par))L(x,y-30,150,110,['64,168,255','255,160,32','255,56,48','64,224,96','242,210,28'][par],.85);
     else if(k===3&&z.power)L(x,y-30,180,130,'200,90,255',.9);else if(k===0)L(x,y-40,100,80,'255,245,220',.55);
@@ -526,6 +526,7 @@ function drawWorld(focus,dt){
   for(const q of W.booms){const [x,y]=scr(q.x,q.y);L(x,y-20,q.r*3.4,q.r*2.6,q.blue?'130,180,255':'255,160,60',Math.min(1,q.t*4));}
   for(const it of W.items){const [x,y]=scr(it.x,it.y);L(x,y-30,110,90,'255,220,90',.8);}
   for(const q of W.zb)if(q.boss){const [x,y]=scr(q.x,q.y);L(x,y-60,190,160,'255,200,70',.9);}
+  ombresPortees(vw,vh);
   LG.globalAlpha=1;
   G.globalCompositeOperation='multiply';G.drawImage(lm,0,0,vw,vh);G.globalCompositeOperation='source-over';
   }
@@ -534,7 +535,11 @@ function drawWorld(focus,dt){
   for(const [k,ox,oy,par] of m.objs){ if(k!==1)continue; const [x,y]=scr(center(ox),center(oy)); if(x<-90||x>vw+90||y<-40||y>vh+200)continue;
     perkStand(x,y+32,par,Math.min(2,focus[0].perks[par]||0),z.power||!par); }
   G.globalCompositeOperation='lighter';
-  for(const [n,k,px,py] of z.props||m.props)if(k==='lamp'){const [x,y]=scr(center(px),center(py));if(x>-80&&x<vw+80&&y>0&&y<vh+240){halo(x,y-188,34,34,THC[th],.8);halo(x,y-188,10,10,'255,250,235',.8);}}
+  for(const [n,k,px,py] of z.props||m.props)if(k==='lamp'){const [x,y]=scr(center(px),center(py));if(x>-80&&x<vw+80&&y>0&&y<vh+240){halo(x,y-188,34,34,THC[th],.8);halo(x,y-188,10,10,'255,250,235',.8);
+    if(Q>0){halo(x,y-188,92,92,THC[th],.24);halo(x,y-188,120,4,THC[th],.38);halo(x,y+4,130,62,THC[th],.13);halo(x,y+34,13,52,THC[th],.22);}}}
+  if(Q>0){for(const p of W.p){if(p.gone||p.dead||p.aboard)continue;const [x,y]=scr(p.x,p.y);halo(x,y-6,96,48,'255,214,160',.13);
+      if(p.firing>.02&&cur(p)&&!WP[cur(p).w].melee)halo(x,y-40,150,100,'255,180,90',.2);}
+    for(const q of W.booms){const [x,y]=scr(q.x,q.y),k=clamp(1-q.t/.4,0,1);halo(x,y-30,q.r*3.6,6,q.blue?'150,200,255':'255,190,110',(1-k)*.6);}}
   /* yeux des zombies */
   for(const q of W.zb){if(q.born>0||window.NOEL&&(q.k===4||q.santa))continue;const fdx=Math.cos(q.a)+Math.sin(q.a);if(fdx<-.2)continue;const [x,y]=scr(q.x,q.y),h=q.k===4?40:(q.k===5?38:(q.brute?(q.boss?150:104):82));
     const ox=(Math.cos(q.a)-Math.sin(q.a))*C*(q.k===4?22:7);halo(x+ox,y-h,9,6,q.k===4?'255,120,30':'255,200,40',.5);}
@@ -557,6 +562,7 @@ function drawWorld(focus,dt){
   drawParts(vw,vh,true);
   if(window.BEAU)beauAir(vw,vh);
   for(const l of labels)text(...l);
+  dessinerBulles(vw,vh);
   if(!touchOn&&!guide)for(const p of W.p){ if(!p.prompt||p.dead||p.gone||p.down>0||p.aboard||(pane&&p!==focus[0]))continue; const [x,y]=scr(p.x,p.y); bulle(p,x,y-122); }
   for(const p of parts){if(!p.t)continue;const [x,y]=scr(p.x,p.y),k=1-p.l/.9;text(x+Math.sin(k*5)*5,y-92-k*44,p.t,p.c,14+Math.max(0,.2-k)*40);}
   G.restore();

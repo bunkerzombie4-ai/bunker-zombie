@@ -70,3 +70,63 @@ function beauEcran(focus){
   const a=(1-v/.45)*(.2+.14*Math.pow(Math.max(0,Math.sin(now*5.5)),6));
   const g=G.createRadialGradient(VW/2,VH/2,VH*.3,VW/2,VH/2,VW*.62);g.addColorStop(0,'rgba(150,0,0,0)');g.addColorStop(1,'rgba(170,0,0,'+a+')');G.fillStyle=g;G.fillRect(0,0,VW,VH);
 }
+
+/* ---------- bulles de dialogue : ce que disent les joueurs sort de leur bouche ---------- */
+let bullesOn=true; try{bullesOn=localStorage.getItem('bz_bulles')!=='0';}catch(e){}
+function basculerBulles(){bullesOn=!bullesOn; try{localStorage.setItem('bz_bulles',bullesOn?'1':'0');}catch(e){}}
+const DIT={"h_box_00":"Voyons ce que le destin nous réserve.","h_box_01":"Allez, une arme correcte cette fois !","h_box_10":"Allez la boîte, fais-moi rêver !","h_box_11":"Pas la banane, pas la banane !","h_box_20":"S'il te plaît, un bon truc !","h_box_21":"Surprise, surprise...","h_box_30":"Bonne pioche, j'espère !","h_box_31":"Je croise les doigts !","h_empty_00":"Chargeur vide !","h_empty_01":"Plus de munitions !","h_empty_10":"Oh non, j'ai plus rien !","h_empty_11":"Vide ! C'est pas vrai !","h_empty_20":"Mon chargeur est vide !","h_empty_21":"Zut, plus de balles !","h_empty_30":"Plus rien là-dedans.","h_empty_31":"Mince, à sec !","h_hurt_00":"Je suis touché !","h_hurt_01":"Ils m'ont eu !","h_hurt_10":"Aïe ! Doucement !","h_hurt_11":"Ouille, ça pique !","h_hurt_20":"Aïe, il m'a griffé !","h_hurt_21":"Eh ! Pas touche !","h_hurt_30":"Aïe aïe aïe !","h_hurt_31":"Ça fait un mal de chien !","h_kill_00":"Cible éliminée.","h_kill_01":"Un de moins !","h_kill_10":"Boum, dans le mille !","h_kill_11":"Trop facile !","h_kill_20":"Et hop, au dodo !","h_kill_21":"Bien visé !","h_kill_30":"Va te recoucher.","h_kill_31":"Au suivant !","h_poor_00":"Il me faut plus de points.","h_poor_01":"Pas les moyens, pas encore.","h_poor_10":"J'ai pas assez de sous.","h_poor_11":"C'est beaucoup trop cher !","h_poor_20":"C'est trop cher pour moi.","h_poor_21":"Encore quelques zombies...","h_poor_30":"Pas assez de points, évidemment.","h_poor_31":"Je reviendrai quand je serai riche.","h_reload_00":"Couvrez-moi, je recharge !","h_reload_01":"Je change de chargeur.","h_reload_10":"Attends, je recharge !","h_reload_11":"Deux secondes, les gars !","h_reload_20":"Je recharge, surveillez-moi !","h_reload_21":"Un instant, je recharge.","h_reload_30":"Je recharge, j'arrive !","h_reload_31":"Laissez-moi recharger !","h_revive_00":"Merci, soldat. On continue.","h_revive_01":"De retour au combat !","h_revive_10":"Même pas mal !","h_revive_11":"Ouf, merci, t'es un chef !","h_revive_20":"Merci. Tu m'as sauvé.","h_revive_21":"Et me revoilà !","h_revive_30":"Je savais que tu viendrais.","h_revive_31":"Debout, et pas contente !"};
+const paroles=new Map();
+let bulleSub=null;
+function noterParole(n){ const t=DIT[n]; if(!t||!W)return; const s=+n.charAt(n.length-2); const p=W.p.find(p=>!p.gone&&(p.skin|0)%4===s); if(p)paroles.set(p,{t,fin:performance.now()+2300}); }
+function couper(t,l){ const r=[""]; for(const m of t.split(" ")){const c=r[r.length-1]; if(c&&G.measureText(c+" "+m).width>l)r.push(m); else r[r.length-1]=c?c+" "+m:m;} return r; }
+function dessinerBulles(vw,vh){
+  if(!bullesOn||W.over)return;
+  const s=W.sub, qui=s&&NINA[s.k]&&PERSOS.indexOf(QUI[s.k]); let orateur=null;
+  if(s&&qui>=0)orateur=W.p.find(p=>!p.gone&&!p.dead&&!p.aboard&&(p.skin|0)%4===qui);
+  W.p.forEach((p,i)=>{ if(p.gone||p.dead||p.aboard)return; const b=paroles.get(p);
+    const histoire=p===orateur; if(!histoire&&!(b&&performance.now()<b.fin))return;
+    const [x,y]=scr(p.x,p.y); if(x<20||x>vw-20||y<90||y>vh+30)return;
+    G.save();G.translate(x,y-(p.down>0?30:68));G.scale(1/zoom,1/zoom);
+    G.font='bold 13px "Trebuchet MS",sans-serif';G.textAlign='center';G.textBaseline='middle';
+    let l,alpha=1;
+    if(histoire){ const tout=couper(NINA[s.k],210),pages=[]; for(let k=0;k<tout.length;k+=2)pages.push(tout.slice(k,k+2));
+      const dur=Math.max(1,CHUTE(s.k)-.5),fait=clamp((CHUTE(s.k)-s.t)/dur,0,.999); let vu=0,n=0; const total=NINA[s.k].length;
+      while(n<pages.length-1&&(vu+=pages[n].join(" ").length)/total<fait)n++; l=pages[n]; bulleSub=s.k; }
+    else { l=couper(b.t,190); alpha=clamp((b.fin-performance.now())/250,0,1); }
+    const w=Math.max(...l.map(t=>G.measureText(t).width))+20,h=l.length*16+10, cote=Math.cos(p.a)-Math.sin(p.a)<-.2?-1:1;
+    const haut=(p.down>0?40:46)*zoom+(p.prompt&&!touchOn?52*zoom:0); let bx=cote>0?-16:16-w, by=-haut-h;
+    G.globalAlpha=alpha*.95;
+    G.beginPath(); const r=9,x0=bx,y0=by,x1=bx+w,y1=by+h,q=cote*14;
+    G.moveTo(x0+r,y0);G.arcTo(x1,y0,x1,y1,r);G.arcTo(x1,y1,x0,y1,r);G.lineTo(q+5,y1);G.lineTo(cote*5,-3);G.lineTo(q-5,y1);G.arcTo(x0,y1,x0,y0,r);G.arcTo(x0,y0,x1,y0,r);G.closePath();
+    G.fillStyle='#fffaf0';G.fill();G.lineWidth=2.2;G.lineJoin='round';G.strokeStyle=PCOL[i];G.stroke();
+    G.fillStyle='#1a141e'; l.forEach((t,k)=>G.fillText(t,bx+w/2,by+13+k*16));
+    G.restore(); });
+}
+/* ---------- lumiere "lancer de rayons" : les murs arretent vraiment la lumiere ---------- */
+function visible(x,y,R){ const g=W.z.grid,pts=[];
+  for(let i=0;i<60;i++){const a=i/60*6.2832,c=Math.cos(a),s=Math.sin(a);let d=0;
+    while(d<R){d+=14;const t=g[((y+s*d)/CELL|0)*N+((x+c*d)/CELL|0)];if(t===WALL||t===DOOR){d+=40;break;}} pts.push([x+c*d,y+s*d]);}
+  return pts; }
+const rayonsFixes={cle:'',m:new Map()};
+function visibleFixe(x,y,R){ const k=W.seed+':'+W.mi+':'+(W.z.doors||[]).filter(d=>d.open).length; if(rayonsFixes.cle!==k){rayonsFixes.cle=k;rayonsFixes.m.clear();}
+  const c=x+','+y; let v=rayonsFixes.m.get(c); if(!v)rayonsFixes.m.set(c,v=visible(x,y,R)); return v; }
+/* dessine f() sur la carte de lumiere, seulement la ou la lampe "voit" */
+function decouper(pts,vw,vh,f){ const kx=LW/vw,ky=LH/vh; LG.save();LG.beginPath();
+  pts.forEach(([wx,wy],i)=>{const [x,y]=scr(wx,wy);LG[i?'lineTo':'moveTo'](x*kx,y*ky);}); LG.closePath();LG.clip(); f(); LG.restore(); }
+/* les zombies font de l'ombre dans le faisceau des joueurs */
+function ombresPortees(vw,vh){ const kx=LW/vw,ky=LH/vh; let n=0; LG.globalCompositeOperation='source-over';LG.globalAlpha=1;
+  for(const q of W.zb){ if(n>=28)break; if(q.born>0)continue; let best=null,bd=330; for(const p of W.p){if(p.gone||p.dead||p.aboard)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=p;}}
+    if(!best||bd<30)continue; const [x,y]=scr(q.x,q.y),[a,b]=scr(best.x,best.y); if(x<-60||x>vw+60||y<-60||y>vh+60)continue; n++;
+    const an=Math.atan2(y-b,x-a),long=34+bd*.22; LG.save();LG.translate(x*kx,y*ky);LG.scale(kx,ky);LG.rotate(an);
+    LG.fillStyle='rgba(12,10,28,'+(.5*(1-bd/330))+')';LG.beginPath();LG.ellipse(long*.9,-8,long,15,0,0,7);LG.fill();LG.restore(); }
+  LG.globalCompositeOperation='lighter'; }
+/* ---------- memes graphismes que l'application quand on joue seul ---------- */
+let beauPref=true; try{beauPref=localStorage.getItem('bz_beau')!=='0';}catch(e){}
+let lent=false; const assezDeMemoire=(navigator.deviceMemory||4)>=4;
+function basculerBeau(){ beauPref=!beauPref; try{localStorage.setItem('bz_beau',beauPref?'1':'0');}catch(e){} lent=false;
+  if(window.APK){window.BEAU=beauPref&&assezDeMemoire; if(typeof Q==='number')Q=window.BEAU?2:1;} fit(); }
+function majBeau(){
+  if(window.APK||!W)return; const seul=W.p.filter(p=>!p.gone).length===1, v=beauPref&&seul&&!lent;
+  if(window.ECO){ const q=v?1:0; if(q!==Q){Q=q;fit();} }
+  if(v!==!!window.BEAU){window.BEAU=v;fit();}
+}
