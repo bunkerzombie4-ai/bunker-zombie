@@ -96,7 +96,7 @@ const tard=n=>/^(n_[NPJ]\d|k_m|v_(intro|ch|maison|fuite))/.test(n)||(window.LITE
 let voixFin=0,petiteFin=0;
 const voixOccupee=()=>!!actx&&actx.currentTime<voixFin+.15;
 /* version itch.io : sur console, les planches réduites sont dans un dossier à part */
-function dossier(n){ return window.ITCH&&window.LITE&&/^(zomb|hero|legs|dive|dog|mask|chap_)/.test(n)?'imgx/':'img/'; }
+function dossier(n){ if(window.UL&&/^(zomb|hero|legs|dive|dog|mask|chap_)/.test(n))return 'imgu/'; return window.ITCH&&window.LITE&&/^(zomb|hero|legs|dive|dog|mask|chap_)/.test(n)?'imgx/':'img/'; }
 /* console : les images passent en fichiers temporaires, leur texte est libéré */
 function im_(n){ const d=IMGD[n]; if(!window.LITE||window.claude||!d||d[0]!=='d')return d;
   const k=d.indexOf(','),b=atob(d.slice(k+1)),u=new Uint8Array(b.length); for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
