@@ -93,7 +93,7 @@ const bufs={},last={},pend={},longs=[],voulu={},dites=[];
 /* console : les paroles ne sont décodées que quand elles servent */
 const tard=n=>/^(n_[NPJ]\d|k_m|v_(intro|ch|maison|fuite))/.test(n)||(window.LITE&&/^([nhgck]_|rennes)/.test(n));
 /* une seule voix a la fois : les repliques importantes attendent leur tour, les petites phrases des joueurs sont sautees */
-let voixFin=0;
+let voixFin=0,petiteFin=0;
 const voixOccupee=()=>!!actx&&actx.currentTime<voixFin+.15;
 /* version itch.io : sur console, les planches réduites sont dans un dossier à part */
 function dossier(n){ return window.ITCH&&window.LITE&&/^(zomb|hero|legs|dive|dog|mask|chap_)/.test(n)?'imgx/':'img/'; }
@@ -160,22 +160,23 @@ function salle(){ if(hall)return hall; const c=actx.createConvolver(),n=actx.sam
   for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}
   c.buffer=ir; hall=actx.createGain(); hall.gain.value=.3; hall.connect(c); c.connect(vbus); return hall; }
 let voixOff=false; try{voixOff=localStorage.getItem("bz_voix")==="0";}catch(e){}
-function play(n,gap){ if(n.charCodeAt(0)===104&&n.charCodeAt(1)===95)noterParole(n);
+function play(n,gap){
   if(window.NOEL&&(n==='howl'||n==='dogatk')){n='cerf';gap=1.5;}
   bonusFx(n);
-  if(muted||!actx||(voixOff&&n.startsWith("h_")))return;
+  if(muted||!actx||(voixOff&&n.startsWith("h_"))){ if(n.startsWith("h_"))noterParole(n); return; }   /* sans le son, la bulle reste */
   if(!bufs[n]){ if(window.LITE||tard(n)){voulu[n]=performance.now();load(n);} return; }
   const t=actx.currentTime;
   if(last[n]!==undefined&&t-last[n]<(gap||.04))return; last[n]=t;
   const s=actx.createBufferSource(); s.buffer=bufs[n];
   const nina=n.startsWith('n_'),v=n.startsWith('v_'),dit=/^([gck]_|rennes)/.test(n),petite=n.startsWith('h_'),parole=nina||v||dit||petite;
   let quand=t;
-  if(petite){ if(t<voixFin)return; }
+  if(petite){ if(t<petiteFin)return; if(t<voixFin){ quand=voixFin+.15; if(quand-t>12)return; } }   /* si Nina parle, le personnage attend qu'elle ait fini */
   else if(parole){ if(t<voixFin)quand=voixFin+.15; if(quand-t>(v?3:9))return; }
   if(parole)voixFin=quand+s.buffer.duration;
+  if(petite){ petiteFin=voixFin; if(quand>t)setTimeout(()=>noterParole(n),(quand-t)*1000); else noterParole(n); }
   const g=actx.createGain(); g.gain.value=dit?1.8:nina?2.1:(v?(DEMON[n]?1.9:1.25):(n.startsWith('h_')?1.9:(n==='pas'?.2:n==='gardien'?1.3:n==='meca'||n==='klaxon'||n==='machine'||n==='potion'?.9:n==='nuke'?1:(n.startsWith('j_')?1.15:(n.startsWith('groan')?.75:.6))))); if(W&&W.song&&W.song.t>0&&!nina&&n!=='v_teddy')g.gain.value*=.3; s.connect(g); g.connect(nina||v||n.startsWith('h_')?vbus:sbus); if(nina&&songOn)g.connect(salle());
   const att=quand-t;
-  if(dit)duck(s.buffer.duration+.4,.06,att); else if(nina)duck(s.buffer.duration,.14,att); else if(petite)duck(s.buffer.duration,.55);
+  if(dit)duck(s.buffer.duration+.4,.06,att); else if(nina)duck(s.buffer.duration,.14,att); else if(petite)duck(s.buffer.duration,.55,att);
   s.start(quand);
   if(parole){ const e={s,n}; parlent.add(e); s.onended=()=>parlent.delete(e); }
 }
