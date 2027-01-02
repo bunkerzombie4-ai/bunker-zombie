@@ -222,7 +222,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#a9a2a8',12);
-  text(VW-40,VH-16,"Version 82"+(window.UL?" · Xbox ultra-léger":window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix : elevenlabs.io, Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 83"+(window.UL?" · Xbox ultra-léger":window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix : elevenlabs.io, Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -367,7 +367,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(396)&&pads().length<2)text(VW/2,394,"Pour jouer à plusieurs : branche une manette et appuie sur un bouton.",'#8d8698',12);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,VH-14,"Version 82",'#6f6878',10,'right');
+  if(launch) text(VW-12,VH-14,"Version 83",'#6f6878',10,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -871,6 +871,27 @@ function tutoIphone(){
 }
 /* au chargement : seulement dans un vrai Safari ou une appli tierce. Lancé depuis l'icône, l'iPhone n'annonce plus « Safari/ ». */
 if(!suite&&IPHONE&&!window.APK&&!window.LITE&&!window.BZ_NOTUTO&&!navigator.standalone&&(APPLI_TIERCE||/Safari\//.test(navigator.userAgent)))tutoIphone();
+
+/* Android : ouvert depuis TikTok, Snapchat, etc. Le jeu y marche mal : on propose d'aller dans le vrai navigateur. */
+const ANDROID_APPLI=/Android/.test(navigator.userAgent)&&/Snapchat|Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|trill_|GSA\//.test(navigator.userAgent);
+function tutoAndroid(){
+  if(document.getElementById('tutoand'))return;
+  const d=document.createElement('div'); d.id='tutoand';
+  d.innerHTML='<style>#tutoand{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 20%,#3a1016,#0a070c 75%);color:#fff;font:bold 14px sans-serif;display:flex;overflow:auto;text-align:center;touch-action:pan-y}'
+   +'#tutoand .c{margin:auto;padding:10px 14px;max-width:560px}#tutoand h2{margin:0 0 6px;font-size:20px;color:#ffd23c}#tutoand p{margin:6px 0;font-weight:normal;color:#e4dce8}'
+   +'#tutoand em{font-style:normal;color:#7fd0ff;user-select:text;-webkit-user-select:text}'
+   +'#tutoand a{display:inline-block;margin:6px 0;padding:12px 26px;border-radius:12px;background:#1d6fe0;border:3px solid #7fd0ff;color:#fff;font-size:19px;text-decoration:none}'
+   +'#tutoand button{display:block;margin:6px auto 0;font:bold 15px sans-serif;color:#fff;background:#a8201a;border:3px solid #ffd23c;border-radius:12px;padding:7px 24px}</style>'
+   +'<div class="c"><h2>Joue dans ton navigateur</h2><p>Ici tu es dans une autre application (TikTok, Snapchat…) : le jeu y marche moins bien.</p>'
+   +'<a href="intent://bunkzom.itch.io/bunker-zombie#Intent;scheme=https;package=com.android.chrome;end" target="_top">OUVRIR DANS CHROME</a>'
+   +'<p>Rien ne se passe ? Touche <em>⋮</em> ou <em>•••</em> en haut, puis <em>Ouvrir dans le navigateur</em>, ou tape :<br><em>bunkzom.itch.io/bunker-zombie</em></p>'
+   +'<button>JOUER ICI QUAND MÊME</button></div>';
+  document.body.appendChild(d);
+  for(const ev of ['pointerdown','pointerup','touchstart','touchend','click'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  const ouvert=performance.now();
+  d.querySelector('button').addEventListener('click',()=>{ if(performance.now()-ouvert<400)return; audioStart(); d.remove(); });
+}
+if(!suite&&ANDROID_APPLI&&!window.APK&&!window.LITE&&!window.BZ_NOTUTO)tutoAndroid();
 
 (async()=>{
   try{
