@@ -1,0 +1,28 @@
+name: Envoi de l'APK vers itch.io
+# la branche « apk » ne garde que la dernière application (réécrite à chaque version)
+on:
+  push:
+    branches: [apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: itch-apk
+  cancel-in-progress: true
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer l'APK
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "::error::Secret BUTLER_API_KEY absent : rien n'a été envoyé."
+            exit 1
+          fi
+          curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q /tmp/butler.zip -d /tmp/butler-bin
+          chmod +x /tmp/butler-bin/butler
+          /tmp/butler-bin/butler push --no-auto-unzip "Bunker Zombie.apk" bunkzom/bunker-zombie:android --userversion "$(cat version.txt)"
