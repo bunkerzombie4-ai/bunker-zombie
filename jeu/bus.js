@@ -74,10 +74,10 @@ function busZombie(z){
   const sh=A('zomb'+z.k); if(!sh||!sh.width)return;
   const walk=Math.floor(now*(z.st===0?13:8)+z.id*3)%8;
   G.save();G.translate(z.x,z.y);
-  if(z.st===0){disc(0,2,18,7,'rgba(0,0,0,.45)');cell(sh,walk,dRight(),120,150,60,122,0,0,1.05);}
-  else if(z.st===1){G.rotate(-.12);cell(sh,8+(Math.floor(now*6)%3),dRight(),120,150,60,100,-8,0);}
-  else if(z.st===2){G.translate(0,-45);G.rotate(-z.u*5.5);cell(sh,9,dLeft(),120,150,60,80,0,0);}
-  else {const d=W.travel.r&&riders().length?(riders().some(([p,i])=>W.travel.r[i].x>z.x)?dRight():dLeft()):dRight();cell(sh,z.cd>.75?8+Math.min(2,(1.1-z.cd)*9|0):walk,d,120,150,60,122,0,0);}
+  if(z.st===0){disc(0,2,18,7,'rgba(0,0,0,.45)');zcell(sh,walk,dRight(),120,150,60,122,0,0,1.05);}
+  else if(z.st===1){G.rotate(-.12);zcell(sh,8+(Math.floor(now*6)%3),dRight(),120,150,60,100,-8,0);}
+  else if(z.st===2){G.translate(0,-45);G.rotate(-z.u*5.5);zcell(sh,9,dLeft(),120,150,60,80,0,0);}
+  else {const d=W.travel.r&&riders().length?(riders().some(([p,i])=>W.travel.r[i].x>z.x)?dRight():dLeft()):dRight();zcell(sh,z.cd>.75?8+Math.min(2,(1.1-z.cd)*9|0):walk,d,120,150,60,122,0,0);}
   G.restore();
   if(z.flash>0){G.globalCompositeOperation='lighter';halo(z.x,z.y-55,30,46,'255,60,30',.8);G.globalCompositeOperation='source-over';}
 }
@@ -160,7 +160,7 @@ function drawTravel(){
   let by=268+(fight?0:Math.sin(t*21)*1.6+Math.sin(t*7.3)*1.4); by+=derape*34;
   /* la horde court derriere */
   const d=dir8(-Math.PI/4);
-  if(!fight&&!W.travel.done)for(let i=0;i<6;i++){const zx=bx-60-i*58-ease(clamp((t-2)/3,0,1))*(120+i*25)+Math.sin(t*3+i*2)*10,zy=448+(i%3)*14;if(zx<-60)continue;disc(zx,zy,18,7,'rgba(0,0,0,.45)');cell(A('zomb'+(i%3)),Math.floor(t*13+i*3)%8,d,120,150,60,122,zx,zy,1.05);}
+  if(!fight&&!W.travel.done)for(let i=0;i<6;i++){const zx=bx-60-i*58-ease(clamp((t-2)/3,0,1))*(120+i*25)+Math.sin(t*3+i*2)*10,zy=448+(i%3)*14;if(zx<-60)continue;disc(zx,zy,18,7,'rgba(0,0,0,.45)');zcell(A('zomb'+(i%3)),Math.floor(t*13+i*3)%8,d,120,150,60,122,zx,zy,1.05);}
   G.save(); if(derape){G.translate(bx+200,by+145);G.rotate(Math.sin(derape*7)*.09*(1-derape)+derape*.13);G.translate(-bx-200,-by-145);}
   disc(bx+200,by+168,230,16,'rgba(0,0,0,.55)');
   G.globalCompositeOperation='lighter';

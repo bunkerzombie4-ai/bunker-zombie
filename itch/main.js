@@ -206,7 +206,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#a9a2a8',12);
-  text(VW-40,VH-16,"Version 75"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 76"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -351,7 +351,7 @@ function lobby(){
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
   else if(!padHint(396)&&pads().length<2)text(VW/2,394,"Pour jouer à plusieurs : branche une manette et appuie sur un bouton.",'#8d8698',12);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,VH-14,"Version 75",'#6f6878',10,'right');
+  if(launch) text(VW-12,VH-14,"Version 76",'#6f6878',10,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -414,6 +414,17 @@ function nettoyer(){
   for(const n in img){ if(!/^(zomb|hero|legs|dive|dog|mask)/.test(n))continue; const vieux=img[n],src=vieux.src,i=new Image(); vieux.onload=vieux.onerror=null; vieux.src=''; i.src=src; img[n]=i; }
 }
 /* avant de changer de zone sur console : musiques, voix et images de l'ancienne zone sont libérées */
+function liberer(){
+  purge(); if(grounds.c){grounds.c.width=grounds.c.height=0; grounds.c=null;}
+  dying=[]; parts=[]; fx=[]; fxp=[]; seenFx.clear();
+  for(const k in decoNoel)delete decoNoel[k];
+  for(const n of dites)delete bufs[n]; dites.length=0;                       /* repliques deja dites */
+  for(const n of longs.slice())if(n!==track){delete bufs[n]; longs.splice(longs.indexOf(n),1);}   /* musiques des autres cartes */
+  /* images decodees des monstres absents de la nouvelle zone (elles reviennent toutes seules si besoin) */
+  const m=MAPS[W.mi], utiles=new Set(m.road?[...m.mons,9].map(k=>'zomb'+k):['zomb0','zomb1','zomb2','zomb3','zomb10']);
+  for(const n in img){ if(!/^zomb/.test(n)||utiles.has(n))continue; const vieux=img[n],src=vieux.src,i=new Image(); vieux.onload=vieux.onerror=null; vieux.src=''; i.src=src; img[n]=i; }
+  warm='';
+}
 function alleger(){
   purge(); if(grounds.c){grounds.c.width=grounds.c.height=0; grounds.c=null;}
   dying=[]; parts=[]; fx=[]; fxp=[];

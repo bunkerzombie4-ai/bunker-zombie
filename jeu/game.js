@@ -318,6 +318,12 @@ function exitsOf(){
 }
 function stepExits(){
   const a=alive()[0]; if(!a||W.go||W.ask)return; const m=MAPS[W.mi], ex=exitsOf();
+  if(!m.road&&W.mode===5){
+    for(const e of W.z.exits){
+      if(W.round>=3){ if(W.z.grid[e.cells[0]]===OBJ){for(const n of e.cells.slice(0,2))W.z.grid[n]=FLOOR; flow=null; say("LE CHEMIN DE BRUME EST OUVERT","La barrière est levée",3); sfx("door");} }
+      else if(!(W.t<(W.vuBarriere||0))&&alive().some(p=>dist(p.x,p.y,(e.mouth[0]+.5+(e.dx?0:.5))*CELL,(e.mouth[1]+.5+(e.dx?.5:0))*CELL)<120)){W.vuBarriere=W.t+12; say("CHEMIN FERMÉ","La barrière s'ouvre à la manche 3",3); sfx("deny");}
+    }
+  }
   if(!ex.some(e=>dist(a.x,a.y,e.x,e.y)<e.r+60))a.sur=[W.mi,a.x,a.y];
   const e=ex.find(e=>dist(a.x,a.y,e.x,e.y)<e.r);
   if(!e){W.armed=true;return;} if(!W.armed)return; W.armed=false;
@@ -398,6 +404,7 @@ function makeZone(mi){
   const spots=[];
   for(const [k,x,y,p] of m.objs){const i=y*N+x, o={k,x,y,p,axis:(z.grid[i-N]===WALL||z.grid[i-N]===WINDOW)?'x':'y'}; z.objAt[i]=o; if(k===4)spots.push(o);}
   for(const e of z.exits){delete z.objAt[e.gate]; z.grid[e.gate]=FLOOR; for(const n of e.cells){z.grid[n]=FLOOR;z.path.add(n);}}
+  if(W.round<3)for(const e of z.exits)for(const n of e.cells.slice(0,2))z.grid[n]=OBJ;
   z.box={spots,i:0,uses:0,max:4+irand(5),st:0,t:0,w:0,owner:0};
   z.decor=m.road?[]:decorSpots(mi); z.tables=m.road?[]:tableSpots(mi,z.decor); z.bg=0; z.dc=0; for(const d of z.decor.concat(z.tables))z.grid[d.cell[1]*N+d.cell[0]]=OBJ;
   z.bears=z.decor.filter(d=>d.b>=0).sort((a,b)=>a.b-b.b).map(d=>({c:d.cell,x:d.x,y:d.y}));
@@ -412,6 +419,7 @@ function enterZone(mi,sx,sy){
   const m=MAPS[mi], x0=sx===undefined?m.start[0]:sx, y0=sy===undefined?m.start[1]:sy;
   W.p.forEach((p,i)=>{ const off=[[0,0],[1,0],[0,1],[1,1]][i]; let x=x0+off[0],y=y0+off[1]; if(W.z.grid[y*N+x]!==FLOOR){x=x0;y=y0;} p.x=center(x); p.y=center(y); p.safe=Math.max(p.safe,1.5); });
   flow=null; flowT=0;
+  if(typeof liberer==='function')liberer();
 }
 let fx=[],parts=[],dying=[];
 function startGame(mode,players){
@@ -753,7 +761,9 @@ function spawnBoss(){
   W.booms.push({x:center(s[0]),y:center(s[1]),t:.4,r:90,blue:true}); shake=.45;
 }
 function stepZombies(dt){
-  const g=W.z.grid,bd_=W.z.boards;
+  const g=W.z.grid,bd_=W.z.boards, caseDe=z=>(z.y/CELL|0)*N+(z.x/CELL|0);
+  /* ou etait chaque zombie : dehors, les barrieres des chemins l'empechent de couper vers l'interieur */
+  for(const z of W.zb)if(g[caseDe(z)]===EXT){z.ex=z.x;z.ey=z.y;z.dehors=true;}else z.dehors=false;
   for(const z of W.zb){
     if(z.dead)continue;
     z.flash-=dt; z.cd-=dt; z.atk-=dt;
@@ -772,7 +782,7 @@ function stepZombies(dt){
     if(d<170&&g[k]===FLOOR&&g[((z.y+p.y)/2/CELL|0)*N+((z.x+p.x)/2/CELL|0)]===FLOOR&&sight(z.x,z.y,p.x,p.y)){tx=p.x;ty=p.y;}
     else {
       let best=F[k]<0?999:F[k],bk=-1;
-      for(const n of [cx>0?k-1:-1,cx<N-1?k+1:-1,cy>0?k-N:-1,cy<N-1?k+N:-1])if(n>=0&&F[n]>=0&&F[n]<best){best=F[n];bk=n;}
+      for(const n of [cx>0?k-1:-1,cx<N-1?k+1:-1,cy>0?k-N:-1,cy<N-1?k+N:-1])if(n>=0&&F[n]>=0&&F[n]<best&&!(g[k]===EXT&&g[n]===FLOOR)){best=F[n];bk=n;}
       if(bk<0){tx=p.x;ty=p.y;}
       else {
         tx=center(bk%N);ty=center(bk/N|0);
@@ -802,6 +812,7 @@ function stepZombies(dt){
     const dx=a[i].x-a[j].x,dy=a[i].y-a[j].y;
     if(dx<22&&dx>-22&&dy<22&&dy>-22&&!a[i].dead&&!a[j].dead){const px=(dx>0||(!dx&&!dy)?1.5:(dx<0?-1.5:0)),py=(dy>0?1.5:(dy<0?-1.5:0));a[i].x+=px;a[i].y+=py;a[j].x-=px;a[j].y-=py;}
   }
+  for(const z of W.zb)if(z.dehors&&g[caseDe(z)]===FLOOR){z.x=z.ex;z.y=z.ey;}
   if(W.q&&W.q.s===3)stepStory(0);
   W.zb=W.zb.filter(z=>!z.dead);
 }

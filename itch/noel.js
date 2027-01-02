@@ -80,7 +80,7 @@ function listeNoel(mi){
   return decoNoel[mi]=L;
 }
 function dessinNoel(mi,add,vw,vh){
-  for(const o of listeNoel(mi)){ const wx=center(o.x)+o.dx,wy=center(o.y)+o.dy,[x,y]=scr(wx,wy); if(x<-90||x>vw+90||y<-60||y>vh+140)continue;
+  for(const o of listeNoel(mi)){ if(o.k!==2&&W.z.path&&[0,1,-1,N,-N].some(d=>W.z.path.has(o.y*N+o.x+d)))continue; const wx=center(o.x)+o.dx,wy=center(o.y)+o.dy,[x,y]=scr(wx,wy); if(x<-90||x>vw+90||y<-60||y>vh+140)continue;
     add(wx+wy,()=>{ if(o.k===0)sapin(x,y,1+o.v*.09,o.v); else if(o.k===1)bonhomme(x,y,.9); else {cadeau(x,y,.9,o.v); cadeau(x+17,y+7,.62,o.v+1);} }); }
 }
 /* les flocons, par-dessus tout */
