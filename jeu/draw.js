@@ -487,6 +487,7 @@ function drawWorld(focus,dt){
       if(q.ally>0){G.strokeStyle='#6cff8a';G.lineWidth=3;G.beginPath();G.ellipse(x,y,22,11,0,0,7);G.stroke();G.globalCompositeOperation='lighter';halo(x,y-40,34,54,'80,255,130',.5);G.globalCompositeOperation='source-over';label(x,y-112,'ALLIÉ','#6cff8a',12);}
       if(q.k===7||q.k===8){G.globalCompositeOperation='lighter';halo(x,y-42,34,54,q.k===7?'90,200,255':'130,255,40',q.ghost?.45:.28);G.globalCompositeOperation='source-over';}
       const tangue=window.BEAU&&q.born<=0&&q.k<3&&!q.santa; if(tangue)beauPenche(q,x,y);
+      const air=souffle()&&q.born<=0&&!q.poule&&q.k!==4&&q.k!==10&&!(q.ice>0); if(air){const s=Math.sin(now*(q.sp>100?4.2:2.3)+q.seed);G.save();G.translate(x,y);G.scale(1-s*.012,1+s*.024);G.translate(-x,-y);}
       if(q.poule){disc(x,y,44,20,'rgba(0,0,0,.35)');poule(x,y+yo,now+q.seed,1.5,Math.cos(q.a)-Math.sin(q.a)>0?1:-1,true);}
       else if(q.santa&&window.NOEL)pereNoel(x,y+yo,q);
       else if(q.k===4&&window.NOEL)renne(x,y+yo,q);
@@ -499,6 +500,7 @@ function drawWorld(focus,dt){
         disc(x-lean*4,y,9,4,'#5a0a08'); }
       else if(q.k===4)cell(A('dog'),Math.floor(now*18+q.seed)%8,dir8(q.a),130,135,65,92,x,y+yo);
       else {zcell(A('zomb'+q.k),f,dir8(q.a),120,150,60,122,x,y+yo);if(window.NOEL)zbonnet('zomb'+q.k,f,dir8(q.a),60,122,x,y+yo);}
+      if(air)G.restore();
       if(tangue)G.restore();
       if(q.flash>0){G.globalCompositeOperation='lighter';halo(x,y-(q.brute?70:40),q.brute?48:30,q.brute?70:46,'255,40,20',.75);G.globalCompositeOperation='source-over';}
       if(q.burn>0){G.globalCompositeOperation='lighter';for(let n=0;n<3;n++){const t=(now*2.6+n*.33+q.seed)%1;halo(x+Math.sin(n*2.1+now*7)*11,y-18-t*62,13*(1-t)+4,18*(1-t)+5,t<.4?'255,190,60':'255,80,20',(1-t));}G.globalCompositeOperation='source-over';}
@@ -522,7 +524,7 @@ function drawWorld(focus,dt){
     const g=cur(p); let w=g?(WP[g.w].sheet||g.w):0, col=p.moving?1+Math.floor(p.walk/(Math.PI/4))%8:0;
     if(p.knife>.25)col=p.knife>.4?10:11; else if(p.firing>0)col=9;
     if(p.safe>0&&!(p.dive>0)&&(now*10|0)%2)G.globalAlpha=.55;
-    const breath=p.moving?1:1+Math.sin(now*2.6+pi)*.012;
+    const breath=p.moving||!souffle()?1:1+Math.sin(now*2.4+pi)*.02;
     let rx=0,ry=0; if(p.firing>.04){const k=(p.firing-.04)*(window.BEAU?105:60);rx=-(Math.cos(p.a)-Math.sin(p.a))*C*k;ry=-(Math.cos(p.a)+Math.sin(p.a))*C*SE*k;}
     const tint=HUE[pi];
     if(p.down>0){G.globalAlpha=.8;cell(A(fe('dive',p),tint),3,dir8(p.a),220,190,110,135,x,y);{const n_=ancresDe(p).d[dir8(p.a)*5+3]; coiffer(p,n_,dir8(p.a),110,135,x,y,tint);}}
