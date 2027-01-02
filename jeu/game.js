@@ -321,6 +321,7 @@ function stepExits(){
   if(!ex.some(e=>dist(a.x,a.y,e.x,e.y)<e.r+60))a.sur=[W.mi,a.x,a.y];
   const e=ex.find(e=>dist(a.x,a.y,e.x,e.y)<e.r);
   if(!e){W.armed=true;return;} if(!W.armed)return; W.armed=false;
+  if(!m.road&&W.round<3){say("LA BRUME EST TROP ÉPAISSE","Le chemin s'ouvre à la manche 3",3);sfx("deny");return;}
   const to=5+e.par;
   const go=m.road?{kind:"arrive",to,bonus:to!==W.roadFrom,other:e.par===m.a?m.b:m.a}:{kind:"foot",to};
   W.ask={go,arm:.6,x:e.x,y:e.y,r:e.r,pid:a.id,road:m.road?1:0};
@@ -611,7 +612,8 @@ function offers(p){
       if(lv>=3)off(x,y,86,P.n+" : niveau 3, au maximum",deny());
       else if(par&&!z.power)off(x,y,86,"Il faut d'abord le courant",deny());
       else { const cout=prixAtout(par,lv); off(x,y,86,P.n+(lv?" niveau "+(lv+1):"")+" : "+cout+" ("+PDESC[par][lv]+")",()=>{ if(par===0&&!lv&&p.revives>=3)return deny("Plus de Second Souffle")(); if(pay(cout)){p.perks[par]=lv+1;sfx(P.j);sfx('machine');voice('potion',.8);voice("v_perk"+par,1.3); if(par===0&&!lv)p.revives++; if(par===2)p.hp=mhp(p);} }); }}
-    else if(k===2){ if(!z.power)off(x,y,86,"Allumer le courant",()=>{z.power=true;sfx("power");voice("v_power",1.2);say("LE COURANT REVIENT","Atouts et Forge activés",3);}); }
+    else if(k===2){ if(!z.power&&W.mode===5&&W.mi===5&&!conteFini())off(x,y,86,"Écoute d'abord Nina",deny());
+      else if(!z.power)off(x,y,86,"Allumer le courant",()=>{z.power=true;sfx("power");voice("v_power",1.2);say("LE COURANT REVIENT","Atouts et Forge activés",3);}); }
     else if(k===3){const f=z.forge, me=W.p.indexOf(p);
       if(!z.power)off(x,y,92,"Forge : il faut le courant",deny());
       else if(f.st===2&&f.owner===me)off(x,y,92,"Reprendre "+nameOf(f.g),()=>{const g=f.g;g.m=magOf(g);g.res=resOf(g);g.rl=0;giveGun(p,g);f.st=0;sfx("buy");
@@ -625,6 +627,7 @@ function offers(p){
       else if(bx.st===2&&bx.owner===me)off(x,y,92,"Prendre : "+WP[bx.w].n,()=>{ if(bx.w===14){donnerFromage(p);bx.st=0;sfx("buy");return;} const g=hasGun(p,bx.w); if(g){g.m=magOf(g);g.res=resOf(g);} else giveGun(p,newGun(bx.w)); bx.st=0;sfx("buy");hero("h_weapon",.8,p);});}
     else if(k===5){
       if(W.mode!==5)off(x,y,90,"Le bus ne passe qu'en Grande Tournée",deny());
+      else if(W.round<3)off(x,y,90,"Le bus partira à la manche 3",deny());
       else if(W.q.core)off(x,y,90,"Le bus refuse le cristal",()=>{nina("n_bus",0,true);sfx("deny");});
       else {const nx=5+(baseOf(W.mi)+1)%5; off(x,y,90,"Prendre le bus vers "+MAPS[nx].name+" : 500",()=>{ if(p.pts<500){pay(500);return;} W.ask={kind:'bus',to:nx,pid:p.id,arm:.6,road:0}; });}}
     else if(k===6){}

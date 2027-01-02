@@ -5,3 +5,23 @@ const SNDS=["v_tous", "v_or", "v_boites", "v_jackpot", "attack", "banana", "bell
 
 /* atout Energie : une machine sur chaque carte */
 [[14, 24], [14, 15], [15, 35], [22, 18], [24, 19], [14, 24], [14, 15], [15, 35], [22, 18], [24, 24]].forEach(([x,y],i)=>{const m=MAPS[i],k=y*40+x; m.objs.push([1,x,y,4]); m.g=m.g.slice(0,k)+'5'+m.g.slice(k+1);});
+
+/* v75, Grande Tournée : le courant du bunker est au fond d'une salle des machines, au-dessus de la salle ouest */
+{const m=MAPS[5],g=m.g.split(''),set=(x,y,c)=>g[y*40+x]=c;
+ for(let y=12;y<=19;y++)for(let x=3;x<=10;x++)set(x,y,(x===3||x===10||y===12)?'2':'1');
+ const porte=g[27*40+13]; set(6,20,porte); set(7,20,porte);
+ set(8,20,'2'); set(8,12,'3'); set(3,16,'3'); m.wins[m.wins.findIndex(w=>w[0]===8&&w[1]===20)]=[8,12]; m.wins.push([3,16]);
+ const o=m.objs.find(o=>o[0]===2); set(o[1],o[2],'1'); o[1]=5; o[2]=13; set(5,13,'5');
+ m.doors.push({c:[[6,20],[7,20]],p:1000,room:m.rooms.length}); m.rooms.push([4,13,9,19]);
+ m.props=m.props.filter(p=>!(p[2]>=1&&p[2]<=11&&p[3]>=9&&p[3]<=20)); m.g=g.join('');}
+/* v75 : plus deux atouts dans la première salle, l'Énergie part plus loin */
+for(let i=0;i<9;i++){const m=MAPS[i],o=m.objs.find(o=>o[0]===1&&o[3]===4),at=(x,y)=>m.g[y*40+x];
+ const r=m.rooms[i<5?4:1], loin=(x,y)=>m.objs.every(q=>q===o||Math.abs(q[1]-x)+Math.abs(q[2]-y)>2)&&m.wins.every(w=>Math.abs(w[0]-x)+Math.abs(w[1]-y)>2)&&m.doors.every(d=>d.c.every(c=>Math.abs(c[0]-x)+Math.abs(c[1]-y)>3))&&!(m.secret&&Math.abs(m.secret[0]-x)+Math.abs(m.secret[1]-y)<3);
+ /* adossé à un mur : en haut, à gauche ou à droite, avec la place de s'approcher */
+ const F=(x,y)=>at(x,y)==='1', M=(x,y)=>at(x,y)==='2';
+ const L=[]; for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++){ if(!F(x,y)||!loin(x,y))continue;
+   const haut=[-1,0,1].every(a=>M(x+a,y-1)&&F(x+a,y+1))&&F(x-1,y)&&F(x+1,y), cote=d=>[-1,0,1].every(a=>M(x-d,y+a)&&F(x+d,y+a))&&F(x,y-1)&&F(x,y+1);
+   if(haut||cote(1)||cote(-1))L.push([x,y]); }
+ if(!L.length){console.warn('Énergie non déplacée',i);continue;}
+ const mx=(r[0]+r[2])/2; L.sort((a,b)=>a[1]-b[1]||Math.abs(a[0]-mx)-Math.abs(b[0]-mx)); const [x,y]=L[0];
+ const g=m.g.split(''); g[o[2]*40+o[1]]='1'; g[y*40+x]='5'; m.g=g.join(''); o[1]=x; o[2]=y;}

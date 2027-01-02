@@ -399,7 +399,7 @@ function reprendre(s){
   W.id=s.id; W.zones={};
   for(const k in s.zones){ if(!MAPS[k])continue; const d=s.zones[k], z=W.zones[k]=makeZone(+k);
     z.power=!!d.pw; d.d.forEach((o,i)=>{const q=z.doors[i]; if(o&&q){q.open=true;for(const [a,b] of q.c)z.grid[b*N+a]=FLOOR;}});
-    MAPS[k].wins.forEach((w,i)=>z.boards[w[1]*N+w[0]]=d.b[i]); [z.box.i,z.box.uses,z.box.max]=d.bx; z.found=d.f; z.bg=d.bg; z.dc=d.dc; if(d.lz)openExit(+k); }
+    MAPS[k].wins.forEach((w,i)=>z.boards[w[1]*N+w[0]]=d.b[i]===undefined?6:d.b[i]); [z.box.i,z.box.uses,z.box.max]=d.bx; z.found=d.f; z.bg=d.bg; z.dc=d.dc; if(d.lz)openExit(+k); }
   W.p.forEach(p=>{ const a=s.p.find(q=>q.n===p.name)||s.p.find(q=>q.seat===p.seat); if(!a)return;
     Object.assign(p,{pts:a.pts,guns:JSON.parse(JSON.stringify(a.guns)),sel:a.sel,perks:[0,1,2,3,4].map(k=>a.perks[k]||0),gren:a.gren,cheese:a.cheese,from:!!(a.from||a.cheese),kills:a.kills,revives:a.revives}); });
   W.q=Object.assign(newQuest(),s.q); if(W.q.f){W.q.f=1;W.q.ft=0;} W.pieces=s.pieces; W.secret=s.secret; W.said=Object.assign({},s.said); W.nq=[]; W.sub=null;
@@ -439,7 +439,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 74",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 75",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];
