@@ -27,6 +27,7 @@ function peerRoom(isHost,code){
   const beat=setInterval(()=>{ for(const [k,o] of others){ if(Date.now()-o.vu>20000)drop(k); else send(o,{t:1}); } },2000);
   R.presence=p=>{ for(const k in p){if(p[k]===null)delete mine[k];else mine[k]=p[k];} for(const o of others.values())send(o,p); return Promise.resolve(); };
   R.peers=()=>[{peer:peer.id,sameTab:true,kind:'viewer',presence:mine},...[...others].map(([k,o])=>({peer:k,sameTab:false,kind:'viewer',presence:o.presence}))];
+  R.peer=peer;
   R.close=()=>{R.closed=true;clearInterval(beat);setTimeout(()=>{try{peer.destroy();}catch(e){}},150);};
   return R;
 }
