@@ -439,7 +439,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 78",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 79",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];
