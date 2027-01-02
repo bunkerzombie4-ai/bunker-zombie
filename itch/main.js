@@ -77,8 +77,13 @@ cv.tabIndex=0; cv.style.outline='none';
 cv.addEventListener('pointerdown',e=>{if(!XBOX)try{window.focus();cv.focus({preventScroll:true});}catch(_){}
   const r=cv.getBoundingClientRect(),s=Math.min(r.width/VW,r.height/VH);click.x=(e.clientX-r.left-(r.width-VW*s)/2)/s;click.y=(e.clientY-r.top-(r.height-VH*s)/2)/s;click.hit=true;audioStart();modeManette();});
 function button(x,y,w,h,label,on,sub){
-  G.fillStyle=on?'#a8201a':'rgba(20,16,20,.85)';G.fillRect(x,y,w,h);G.strokeStyle=on?'#ffd23c':'#554';G.lineWidth=2;G.strokeRect(x,y,w,h);
-  text(x+w/2,y+(sub?8:h/2-10),label,'#fff',19); if(sub)text(x+w/2,y+h-24,sub,'#bbb',12);
+  const r=Math.min(12,h/2), titre=sub?Math.min(19,h*.34):Math.min(19,Math.max(12,h*.4));
+  if(on){G.globalCompositeOperation='lighter';halo(x+w/2,y+h/2,w*.6,h*1.05,'255,60,30',.22+Math.sin(now*3)*.05);G.globalCompositeOperation='source-over';
+    const g=G.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#e5402a');g.addColorStop(1,'#8c140f');box(x,y,w,h,r,g,'#ffcf6a');
+    G.fillStyle='rgba(255,255,255,.14)';G.fillRect(x+r,y+2,w-2*r,2);}
+  else box(x,y,w,h,r,'rgba(24,20,32,.84)','rgba(255,255,255,.15)');
+  let s=titre; G.font='bold '+s+'px "Trebuchet MS",sans-serif'; while(s>10&&G.measureText(label).width>w-14)G.font='bold '+(--s)+'px "Trebuchet MS",sans-serif';
+  text(x+w/2,y+(sub?h*.16:(h-s)/2-1),label,on?'#fff':'#e6e0ea',s); if(sub)text(x+w/2,y+h-22,sub,on?'#ffe3c2':'#948d9e',12);
   return click.hit&&click.x>=x&&click.x<x+w&&click.y>=y&&click.y<y+h;
 }
 function menuInput(){
@@ -97,9 +102,22 @@ function menuInput(){
 /* ---------- ecran titre ---------- */
 /* menu de l'accueil : sobre, le decor reste visible */
 function menuTitre(x,y,w,h,label,sub,on){
-  if(on){const g=G.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'rgba(200,36,20,.9)');g.addColorStop(1,'rgba(200,36,20,0)');box(x,y,w,h,10,g);G.fillStyle='#ffd23c';G.fillRect(x,y+8,3,h-16);}
-  G.textAlign='left';G.textBaseline='top';G.font='900 20px Impact,"Arial Narrow","Trebuchet MS",sans-serif';const ly=sub?y+6:y+h/2-11;G.fillStyle='rgba(0,0,0,.8)';G.fillText(label,x+17,ly+1);G.fillStyle=on?'#fff':'#cfc6bc';G.fillText(label,x+16,ly);
-  if(sub){G.font='11px "Trebuchet MS",sans-serif';G.fillStyle=on?'#ffe2b8':'#7f7882';G.fillText(sub,x+16,y+29);}
+  if(on){const g=G.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'rgba(222,52,30,.96)');g.addColorStop(.75,'rgba(150,22,16,.72)');g.addColorStop(1,'rgba(120,16,12,0)');box(x,y,w,h,12,g);box(x,y+6,5,h-12,2,'#ffcf4a');}
+  else {box(x,y,w-60,h,12,'rgba(12,9,18,.62)','rgba(255,255,255,.08)');}
+  G.textAlign='left';G.textBaseline='top';let s=20;G.font='900 '+s+'px Impact,"Arial Narrow","Trebuchet MS",sans-serif';const ly=on&&sub?y+5:y+h/2-11, lx=x+(on?24:18);
+  G.fillStyle='rgba(0,0,0,.8)';G.fillText(label,lx+1,ly+1);G.fillStyle=on?'#fff':'#d8d0dc';G.fillText(label,lx,ly);
+  if(sub&&on){G.font='11px "Trebuchet MS",sans-serif';G.fillStyle='#ffe2b8';G.fillText(sub,lx,y+h-14);}
+  return click.hit&&click.x>=x&&click.x<x+w&&click.y>=y&&click.y<y+h;
+}
+/* la partie en cours : une vraie carte, a droite */
+function carteReprise(g,on){
+  const w=348,h=178,x=VW-w-28,y=VH-h-58;
+  if(on){G.globalCompositeOperation='lighter';halo(x+w/2,y+h/2,w*.7,h*.8,'255,120,40',.3+Math.sin(now*3)*.07);G.globalCompositeOperation='source-over';}
+  box(x,y,w,h,18,'rgba(13,10,19,.9)',on?'#ffcf4a':'rgba(255,255,255,.16)'); if(on){G.lineWidth=3;G.strokeStyle='#ffcf4a';G.stroke();}
+  text(x+20,y+14,"PARTIE EN COURS",'#ffcf4a',12,'left');
+  text(x+20,y+34,MNAMES[g.mode],'#fff',23,'left'); text(x+20,y+64,"Manche "+g.round,'#ff9a7a',17,'left');
+  (g.p||[]).slice(0,4).forEach((p,i)=>{const px=x+20+(i%2)*160,py=y+94+(i/2|0)*20;disc(px+5,py+8,5,5,PCOL[i]);text(px+16,py,String(p.n).slice(0,9)+"  "+p.pts,'#cfc6d6',12,'left');});
+  box(x+20,y+h-40,w-40,30,9,on?'#d93a24':'rgba(255,255,255,.08)'); text(x+w/2,y+h-33,"▶  REPRENDRE",'#fff',15);
   return click.hit&&click.x>=x&&click.x<x+w&&click.y>=y&&click.y<y+h;
 }
 /* une ligne de reglage : interrupteur pour oui/non, sinon la valeur a droite */
@@ -175,12 +193,12 @@ function title(){
   const garde=partieAReprendre(moi); if(garde)opts.unshift(["REPRENDRE MA PARTIE",MNAMES[garde.mode]+" · manche "+garde.round+" · rien n'est perdu",2]);
   opts.push(["RÉGLAGES","Bulles, sons, graphismes, touches",3]);
   if(m.up)sel=(sel+opts.length-1)%opts.length; if(m.dn)sel=(sel+1)%opts.length;
-  let go=-1; const y0=opts.length>5?200:(opts.length>3?214:262);
+  let go=-1; const liste=opts.length-(garde?1:0), pas=liste>4?47:52, y0=Math.min(212,VH-56-liste*pas);
   if(button(VW-150,22,126,32,document.fullscreenElement?"Quitter ⛶":"⛶ Plein écran",false)){toggleFs();click.hit=false;}
   if(fsMsg)text(VW/2,VH-48,fsMsg,'#ffd86a',13);
-  opts.forEach((o,i)=>{if(menuTitre(38,y0+i*48,320,45,o[0],o[2]===1||o[2]===2?o[1].replace(' · rien n\'est perdu',''):'',sel===i))go=i;});
+  opts.forEach((o,i)=>{ if(o[2]===2){if(carteReprise(garde,sel===i))go=i;return;} const n=i-(garde?1:0); if(menuTitre(38,y0+n*pas,352,pas-5,o[0],o[1],sel===i))go=i;});
   if(m.ok)go=sel;
-  if(best)text(VW-26,66,"★  Record : manche "+best,'#ffd86a',13,'right');
+  if(best)text(VW-26,64,"★  Record : manche "+best,'#ffd86a',13,'right');
   if(go>=0&&opts[go][2]===1){ouvrirCompte();return;}
   if(go>=0&&opts[go][2]===3){state='reglages';rsel=0;click.hit=false;kp.Enter=false;return;}
   reprise=null;
@@ -188,7 +206,7 @@ function title(){
   if(garde&&go>0)go--;
   const aide=touchOn?"Touche une option pour commencer":(pads().length||XBOX?"Sticks : bouger et viser  ·  gâchette : tirer  ·  A : action  ·  B : couteau  ·  Y : arme  ·  LT : plonger":["up","left","down","right"].map(a=>nomTouche(KB[a])).join(" ")+" : bouger  ·  souris : tirer  ·  "+nomTouche(KB.use)+" : action  ·  "+nomTouche(KB.knife)+" : couteau  ·  "+nomTouche(KB.switch)+" : arme  ·  "+nomTouche(KB.dive)+" : plonger");
   text(VW/2,VH-30,aide,'#a9a2a8',12);
-  text(VW-40,VH-16,"Version 73"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
+  text(VW-40,VH-16,"Version 74"+(window.ECO?" · mode console allégé":""),'#ffd23c',10); if(dernier&&window.LITE)text(VW-12,VH-30,"Arrêt précédent : étape "+dernier,'#8a93a0',10,'right'); text(215,VH-14,"Musiques : Scott Buckley (CC BY 4.0), Pixabay  ·  Voix de Nina : Siwis (CC BY 4.0)",'#8a93a0',9);
   if(go===0){demandes.clear();demandes.add(0);seats=[];if(m.ok&&m.src!==null)seats.push({src:m.src});state='lobby';sel=0;lstep=0;pick=0;play('buy');}
   if(PEER_MODE&&go===1){ demandes.clear();demandes.add(0);netMsg="";net.room=peerRoom(true,Array.from({length:4},()=>LETTRES[irand(LETTRES.length)]).join(''));net.host=true;net.guest=false;seats=[{src:m.src!==null?m.src:'kb'}];state='lobby';sel=0;lstep=0;pick=0; return; }
   if(PEER_MODE&&go===2){ netMsg=""; const vers=()=>{state='code';entry.i=0;click.hit=false;}; if(compteDe(0))vers(); else demander(0,vers); return; }
@@ -203,33 +221,66 @@ function netOk(){
   netMsg=net.available===false?"Le jeu en ligne n'est pas disponible ici : ouvre le jeu connecté à ton compte Claude.":"Connexion en cours, réessaie dans un instant...";
   return false;
 }
+function braises(n){ G.globalCompositeOperation='lighter'; for(let i=0;i<n;i++){const sp=18+(i*37%41),y=VH-((now*sp+i*71)%(VH+40)),x=(i*211%VW)+Math.sin(now*.8+i)*18,r=1+(i%3)*.7;
+    halo(x,y,r*4,r*4,'255,'+(110+i%5*25)+',40',.5*(y/VH));} G.globalCompositeOperation='source-over'; }
+function voile(x0,y0,x1,y1,c0,c1){const g=G.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);G.fillStyle=g;G.fillRect(0,0,VW,VH);}
+function panneau(x,y,w,h,accent){ box(x,y,w,h,18,'rgba(13,10,19,.86)','rgba(255,255,255,.13)'); if(accent){G.fillStyle=accent;G.fillRect(x+22,y,w-44,3);} }
 function bg(){
-  G.fillStyle='#0c080a';G.fillRect(0,0,VW,VH);
-  if(img.title.width){const h=VH,w=img.title.width*h/img.title.height;G.drawImage(img.title,(VW-w)/2,0,w,h);}
-  G.fillStyle='rgba(6,4,8,.55)';G.fillRect(0,0,VW,VH);
+  G.fillStyle='#0a070c';G.fillRect(0,0,VW,VH);
+  if(img.title.width){const k=1.06+Math.sin(now*.09)*.03,h=VH*k,w=img.title.width*h/img.title.height;G.drawImage(img.title,(VW-w)/2+Math.sin(now*.07)*10,(VH-h)/2,w,h);}
+  G.fillStyle='rgba(8,5,12,.66)';G.fillRect(0,0,VW,VH);
+  voile(0,0,0,VH,'rgba(3,2,6,.55)','rgba(3,2,6,0)'); voile(0,VH,0,VH*.6,'rgba(3,2,6,.85)','rgba(3,2,6,0)');
+  braises(16);
   if(!img.title.width)text(VW/2,44,"BUNKER ZOMBIE",'#e8261c',58);
 }
 function guests(){ return net.room?net.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.join&&p.kind==='viewer').slice(0,3):[]; }
 let lstep=0,pick=0,reprise=null,conseil=0;
 function modeCard(x,y,w,h,on,kind,big){
-  const adv=kind==='adv', col=adv?'#ffd23c':'#ff5a3c', lift=on&&!big?6:0; y-=lift;
-  const g=G.createLinearGradient(0,y,0,y+h);
-  g.addColorStop(0,adv?(on?'#5a3d0c':'#2c2110'):(on?'#5a1410':'#2a1112'));g.addColorStop(1,'rgba(12,9,16,.96)');
-  if(on){G.globalCompositeOperation='lighter';halo(x+w/2,y+h/2,w*.66,h*.72,adv?'255,190,40':'255,60,30',.3+Math.sin(now*3)*.08);G.globalCompositeOperation='source-over';}
-  box(x,y,w,h,14,g,on?col:'rgba(255,255,255,.18)'); if(on){G.lineWidth=3.5;G.strokeStyle=col;G.stroke();}
+  const adv=kind==='adv', col=adv?'#ffcf4a':'#ff6a48', rgb=adv?'255,185,40':'255,70,35'; if(on&&!big)y-=6;
+  if(on){G.globalCompositeOperation='lighter';halo(x+w/2,y+h/2,w*.66,h*.72,rgb,.26+Math.sin(now*3)*.06);G.globalCompositeOperation='source-over';}
+  box(x,y,w,h,20,'rgba(13,10,19,.9)',on?col:'rgba(255,255,255,.13)');
+  G.save();G.clip();halo(x+w/2,y,w*.62,h*.6,rgb,on?.42:.18);G.restore();
+  if(on){box(x,y,w,h,20,'rgba(0,0,0,0)',col);G.lineWidth=3;G.strokeStyle=col;G.stroke();}
   const cx=x+w/2;
-  text(cx,y+14,adv?"★  MODE HISTOIRE":"LE MODE CLASSIQUE",adv?'#ffe9a8':'#ffb4a4',12);
-  text(cx,y+32,adv?"AVENTURE":"SURVIE",col,44);
-  text(cx,y+86,adv?"La Grande Tournée : 5 lieux reliés en bus":"5 cartes, des manches sans fin",'#fff',16);
-  if(adv){const n=["BUNKER","FERME","MINE","VILLE","CIMETIÈRE"],x0=x+w/2-160;
-    G.fillStyle='rgba(255,210,60,.5)';G.fillRect(x0,y+132,320,3);
-    n.forEach((t,i)=>{const px=x0+i*80;disc(px,y+133,7,7,'#ffd23c');disc(px,y+133,3,3,'#2c2110');text(px,y+145,t,'#d8cfae',10);});
-    const bx=x0+((now*55)%320);box(bx-13,y+113,26,14,4,'#f2b01e','#5a3a06');G.fillStyle='#9fd8ff';G.fillRect(bx-8,y+116,5,4);G.fillRect(bx,y+116,5,4);
-    text(cx,y+172,"Une histoire, un secret à percer, et la brume...",'#cfc6d6',13);
-    text(cx,y+192,"Plusieurs heures d'aventure",'#cfc6d6',13);
-  } else { ["BUNKER","FERME","MINE","VILLE","CIMETIÈRE"].forEach((t,i)=>{const px=x+w/2+(i<3?(i-1)*118:(i-3.5)*118),py=y+116+(i<3?0:34);box(px-54,py,108,27,6,'rgba(255,90,60,.16)','rgba(255,120,90,.45)');text(px,py+6,t,'#ffd8d0',13);});
-    text(cx,y+192,"Survivez le plus longtemps possible",'#cfc6d6',13); }
+  text(cx,y+20,adv?"MODE HISTOIRE":"MODE CLASSIQUE",'#c9c0d0',12);
+  text(cx,y+40,adv?"AVENTURE":"SURVIE",col,46);
+  text(cx,y+98,adv?"La Grande Tournée en bus":"Tiens le plus longtemps possible",'#fff',17);
+  text(cx,y+124,adv?"Une histoire, un secret, et la brume":"Des manches sans fin, de plus en plus dures",'#a59daf',13);
+  if(adv){const x0=cx-150; G.fillStyle='rgba(255,207,74,.35)';G.fillRect(x0,y+172,300,3); for(let i=0;i<5;i++){disc(x0+i*75,y+173,7,7,'#ffcf4a');disc(x0+i*75,y+173,3,3,'#1a1420');}
+    const bx=x0+((now*55)%300);box(bx-13,y+154,26,13,4,'#f2b01e');G.fillStyle='#9fd8ff';G.fillRect(bx-8,y+157,5,4);G.fillRect(bx+1,y+157,5,4);
+    text(cx,y+190,"5 lieux  ·  plusieurs heures",'#cfc6d6',13);}
+  else { for(let i=0;i<5;i++)dessinCarte(cx-140+i*70,y+170,i,.62,on); text(cx,y+196,"5 cartes au choix",'#cfc6d6',13); }
   return click.hit&&click.x>=x&&click.x<x+w&&click.y>=y&&click.y<y+h;
+}
+/* petits dessins des cartes : bunker, ferme, mine, ville, cimetiere */
+const COULMAP=['150,170,130','230,140,60','210,170,90','90,160,255','150,120,230'];
+function dessinCarte(x,y,i,k,on){
+  G.save();G.translate(x,y);G.scale(k,k);halo(0,0,44,40,COULMAP[i],on?.6:.35);
+  const c=on?'#fff':'#cfc6d6'; G.fillStyle=c;G.strokeStyle=c;G.lineWidth=5;G.lineCap='round';G.lineJoin='round';G.beginPath();
+  if(i===0){G.moveTo(-30,20);G.lineTo(-30,2);G.quadraticCurveTo(0,-34,30,2);G.lineTo(30,20);G.closePath();G.fill();G.fillStyle='#15101c';G.fillRect(-8,4,16,16);}
+  else if(i===1){G.moveTo(-28,22);G.lineTo(-28,-6);G.lineTo(-14,-20);G.lineTo(0,-26);G.lineTo(14,-20);G.lineTo(28,-6);G.lineTo(28,22);G.closePath();G.fill();G.strokeStyle='#15101c';G.beginPath();G.moveTo(-11,22);G.lineTo(11,0);G.moveTo(11,22);G.lineTo(-11,0);G.stroke();}
+  else if(i===2){G.moveTo(-20,22);G.lineTo(14,-14);G.stroke();G.beginPath();G.moveTo(-8,-24);G.quadraticCurveTo(22,-26,26,6);G.stroke();}
+  else if(i===3){G.rect(-30,-6,18,28);G.rect(-9,-26,18,48);G.rect(12,-14,18,36);G.fill();G.fillStyle='#15101c';for(let r=0;r<3;r++){G.fillRect(-5,-19+r*12,4,5);G.fillRect(3,-19+r*12,4,5);}}
+  else {G.moveTo(-18,22);G.lineTo(-18,-8);G.quadraticCurveTo(0,-34,18,-8);G.lineTo(18,22);G.closePath();G.fill();G.strokeStyle='#15101c';G.beginPath();G.moveTo(0,-14);G.lineTo(0,10);G.moveTo(-8,-6);G.lineTo(8,-6);G.stroke();}
+  G.restore();
+}
+function carteMap(x,y,w,h,i,on){
+  if(on){y-=8;G.globalCompositeOperation='lighter';halo(x+w/2,y+h/2,w*.75,h*.65,COULMAP[i],.3);G.globalCompositeOperation='source-over';}
+  box(x,y,w,h,16,'rgba(13,10,19,.9)',on?'#ffcf4a':'rgba(255,255,255,.13)'); if(on){G.lineWidth=3;G.strokeStyle='#ffcf4a';G.stroke();}
+  dessinCarte(x+w/2,y+70,i,1.15,on);
+  text(x+w/2,y+126,MNAMES[i],on?'#fff':'#e0d9e6',18);
+  const d=MDESC[i]; G.font='bold 11px "Trebuchet MS",sans-serif';
+  couper(d,w-18).forEach((t,k)=>text(x+w/2,y+154+k*15,t,'#a59daf',11));
+  return click.hit&&click.x>=x&&click.x<x+w&&click.y>=y&&click.y<y+h;
+}
+/* les quatre places : on voit d'un coup d'oeil qui joue */
+function places4(y,names){
+  const w=190,g=10,x0=VW/2-(w*4+g*3)/2;
+  for(let i=0;i<4;i++){const x=x0+i*(w+g),n=names[i];
+    box(x,y,w,38,19,n?'rgba(13,10,19,.9)':'rgba(13,10,19,.45)',n?PCOL[i]:'rgba(255,255,255,.12)');
+    disc(x+20,y+19,11,11,n?PCOL[i]:'rgba(255,255,255,.12)'); text(x+20,y+12,String(i+1),n?'#15101c':'#8d8698',12);
+    let s=String(n||"Libre"); G.font='bold 13px "Trebuchet MS",sans-serif'; while(s.length>3&&G.measureText(s).width>w-52)s=s.slice(0,-1);
+    text(x+40,y+12,s,n?'#fff':'#7d7688',13,'left');}
 }
 function bigCode(y,small){
   const R=net.room; if(!PEER_MODE||!R||!(net.host||net.guest))return;
@@ -243,6 +294,7 @@ function bigCode(y,small){
 /* Xbox : Edge demarre en mode souris (curseur), la manette n'arrive au jeu qu'en mode manette */
 let hintUntil=0;
 function padHint(y){
+  if(!XBOX&&!/PlayStation/i.test(navigator.userAgent))return false;
   if(curAt>padAt)hintUntil=performance.now()+8000;
   if(padAt>0&&performance.now()>hintUntil)return false;
   const a=1;
@@ -264,39 +316,42 @@ function lobby(){
   if(net.host&&!net.announced){net.announced=true;net.room.presence({h:1,s:null,join:null,in:null});}
   /* 0 : aventure ou survie ; 1 : cartes de survie ; 2 : aventure */
   let tap=false, launch=false;
+  const names=()=>{const l=seats.map((s,i)=>{const c=compteDe(i),n=s.src==='kb'?(net.host?"Toi":"Clavier"):"Manette "+(i+1);return c?c.n+" · niv. "+niveau(c.xp||0):n;}).concat(net.host?guests().map((p,i)=>(p.presence.cp&&String(p.presence.cp.n).slice(0,12))||"Ami "+(i+1)):[]).slice(0,4); if(!net.host&&!l.length)l.push(touchOn?"Tactile":"Appuie sur un bouton"); return l;};
+  const enTete=lstep===0?"CHOISIS TON MODE":lstep===1?"CHOISIS TA CARTE":lstep===3?"REPRENDRE LA PARTIE":"L'AVENTURE";
+  if(!(net.host&&PEER_MODE))text(VW/2,30,enTete,'#fff',28);
   if(lstep===0){
     if(m.left||m.up)pick=0; if(m.right||m.dn)pick=1;
     let go=-1;
-    if(modeCard(62,84,410,232,pick===0,'adv'))go=0;
-    if(modeCard(488,84,410,232,pick===1,'surv'))go=1;
+    if(modeCard(62,88,410,226,pick===0,'adv'))go=0;
+    if(modeCard(488,88,410,226,pick===1,'surv'))go=1;
     if(m.ok)go=pick;
     if(go===0){lstep=2;sel=5;pick=0;play('buy');m.ok=false;click.hit=false;}
     if(go===1){lstep=1;sel=0;pick=1;play('buy');m.ok=false;click.hit=false;}
   } else if(lstep===1){
-    text(VW/2,100,"SURVIE  ·  choisis ta carte",'#ff6a4a',24);
-    if(m.left)sel=(sel+4)%5; if(m.right)sel=(sel+1)%5; if(m.up||m.dn)sel=sel<3?Math.min(4,sel+3):sel-3;
-    for(let i=0;i<5;i++){const x=VW/2-390+(i%3)*265+(i>2?132:0),y=152+(i/3|0)*82; if(button(x,y,250,70,MNAMES[i],sel===i,MDESC[i])){ if(sel===i)tap=true; sel=i; }}
+    if(m.left||m.up)sel=(sel+4)%5; if(m.right||m.dn)sel=(sel+1)%5;
+    const w=170,g=12,x0=VW/2-(w*5+g*4)/2;
+    for(let i=0;i<5;i++)if(carteMap(x0+i*(w+g),106,w,204,i,sel===i)){ if(sel===i)tap=true; sel=i; }
     launch=true;
   } else if(lstep===3){
-    sel=reprise.mode; box(VW/2-300,108,600,170,16,'rgba(10,8,14,.93)','#ffd23c');
-    text(VW/2,128,"REPRENDRE LA PARTIE",'#ffd23c',30); text(VW/2,178,MNAMES[reprise.mode]+"  ·  manche "+reprise.round,'#fff',22);
-    text(VW/2,220,reprise.p.map(p=>p.n+" : "+p.pts+" pts").join("     "),'#cfc6d6',15); launch=true;
+    sel=reprise.mode; const x=VW/2-310; panneau(x,86,620,190,'#ffcf4a');
+    disc(x+80,156,50,50,'rgba(220,60,36,.22)'); text(x+80,122,"MANCHE",'#ff9a7a',11); text(x+80,138,String(reprise.round),'#fff',40);
+    text(x+156,108,MNAMES[reprise.mode],'#fff',26,'left');
+    reprise.p.slice(0,4).forEach((p,i)=>{const py=148+i*22;disc(x+162,py+8,5,5,PCOL[i]);text(x+176,py,p.n,'#e6e0ea',14,'left');text(x+590,py,p.pts+" pts",'#ffcf4a',14,'right');});
+    launch=true;
     const der=partieAReprendre(compteDe(0)),estDer=der&&reprise.id===der.id&&reprise.round===der.round, autre=reprise.direct?null:(estDer?secoursDe(compteDe(0)):der);
-    if(autre){ const dos=!estDer; if(button(VW/2-170,240,340,32,dos?"Revenir à la dernière sauvegarde":"Sauvegarde de secours (manche "+autre.round+")",false)||m.up||m.dn){click.hit=false;reprise=autre;play('buy');} }
+    if(autre){ const dos=!estDer; if(button(VW/2-170,286,340,32,dos?"Revenir à la dernière sauvegarde":"Sauvegarde de secours (manche "+autre.round+")",false)||m.up||m.dn){click.hit=false;reprise=autre;play('buy');} }
   } else {
-    sel=5; modeCard(VW/2-300,84,600,232,true,'adv',true); launch=true;
+    sel=5; modeCard(VW/2-300,86,600,226,true,'adv',true); launch=true;
   }
-  const names=seats.map((s,i)=>{const c=compteDe(i),n=s.src==='kb'?(net.host?"Toi":"Clavier"):"Manette "+(i+1);return c?c.n+" (niv. "+niveau(c.xp||0)+")":n;}).concat(net.host?guests().map((p,i)=>(p.presence.cp&&String(p.presence.cp.n).slice(0,12))||"Ami "+(i+1)):[]).slice(0,4);
-  if(!net.host&&!seats.length)names.push(touchOn?"Tactile":"Appuie sur un bouton pour t'ajouter");
-  text(VW/2,326,(net.host?"Joueurs connectés : ":"Joueurs : ")+names.length,'#fd3',17);
-  names.forEach((n,i)=>text(VW/2,350+i*20,n,PCOL[i]||'#fff',15));
+  const qui=names();
+  places4(338,qui);
   if(net.host)padHint(398);
   if(net.host&&PEER_MODE){ bigCode(3);
     text(VW/2,436,"Ton ami ouvre le jeu, choisit « Rejoindre avec un code » et tape ces 4 lettres.",'#ccc',13); }
   else if(net.host)text(VW/2,436,"Invite tes amis avec le bouton Partager, puis ils ouvrent le jeu et choisissent « Rejoindre ».",'#ccc',13);
-  else if(!padHint(424)&&pads().length<2)text(VW/2,436,"Branche d'autres manettes et appuie sur un de leurs boutons pour jouer à plusieurs.",'#ccc',13);
+  else if(!padHint(396)&&pads().length<2)text(VW/2,394,"Pour jouer à plusieurs : branche une manette et appuie sur un bouton.",'#8d8698',12);
   if(launch&&window.LITE)trace('écran départ');   /* si ça plante avant l'appui, on le saura */
-  if(launch) text(VW-12,6,"Version 73",'#ffd23c',12,'right');
+  if(launch) text(VW-12,VH-14,"Version 74",'#6f6878',10,'right');
   if(launch&&lstep!==3){ const manette=pads().length||XBOX;
     if(button(VW/2+172,464,262,48,depart5?"Départ : manche 6":"Départ : manche 1",depart5)||m.x||kp.KeyR){kp.KeyR=false;m.x=false;depart5=!depart5;try{localStorage.setItem("bz_depart5",depart5?"1":"0");}catch(e){}play('buy');}
     text(VW/2+303,515,(depart5?"1500 points + mitraillette":"ou direct manche 6")+(manette?"  ·  touche X":""),'#ffd86a',12); }
@@ -664,7 +719,7 @@ function game(dt){ majBeau();
     if(R(9,D1,342,300,"Plein écran",!!document.fullscreenElement))toggleFs();
     if(R(10,G1,430,300,"Sauvegarder et quitter")){ if(sauverPartie()){psel=0;leave();} else fsMsg="Pour sauvegarder, crée un compte (accueil : Compte & classement)."; }
     if(R(11,D1,430,300,"Quitter sans sauvegarder")){psel=0;leave();}
-    if(!touchOn){
+    if(!touchOn&&(XBOX||/PlayStation/i.test(navigator.userAgent))){
     text(VW/2,482,"Console : curseur sur la zone à côté du jeu, maintiens ☰, choisis les commandes de jeu,",'#8f8896',12);
     text(VW/2,497,"puis active « Plein écran » ici.",'#8f8896',12);
     }
@@ -675,6 +730,7 @@ function game(dt){ majBeau();
 /* ---------- plein ecran ---------- */
 let fsMsg="";
 function toggleFs(){
+  if(IPHONE&&!window.APK){tutoIphone();return;}
   const on=document.fullscreenElement||document.webkitFullscreenElement, el=document.documentElement;
   const fn=on?(document.exitFullscreen||document.webkitExitFullscreen):(el.requestFullscreen||el.webkitRequestFullscreen);
   const no=()=>{fsMsg="Le navigateur refuse : clique « Plein écran » avec le curseur.";}; fsMsg="";
@@ -687,6 +743,7 @@ const fsb=document.getElementById('fs'),root=document.documentElement;
 fsb.addEventListener('click',()=>{
   fsb.blur(); if(!XBOX)try{cv.focus({preventScroll:true});}catch(e){}
   audioStart();
+  if(IPHONE&&!window.APK){tutoIphone();return;}
   const on=document.fullscreenElement||document.webkitFullscreenElement;
   const fn=on?(document.exitFullscreen||document.webkitExitFullscreen):(root.requestFullscreen||root.webkitRequestFullscreen);
   const no=()=>{fsb.textContent="Plein écran refusé ici";};
@@ -728,7 +785,7 @@ function frame1(t){
   else if(state==='code')codeScreen();
   else if(state==='remote')remote(dt);
   else if(state==='play')game(dt);
-  if(window.NOEL&&loaded>=IMGS.length+1){ if(state==='title'&&!edition)titreNoel(); else if(state!=='reglages'&&!(state==='play'&&paused))neige(); }
+  if(window.NOEL&&loaded>=IMGS.length+1){ if(state==='title'&&!edition)titreNoel(); else if(state!=='reglages'&&!(state==='play'&&paused)){ G.globalAlpha=state==='play'||state==='remote'?1:.3; neige(); G.globalAlpha=1; } }
   mood();
   document.body.classList.toggle('playing',state==='play'||state==='remote');
   document.body.classList.toggle('nofs',state==='title'||state==='reglages'||state==='demande'||state==='tuto'||state==='perso');
@@ -744,31 +801,46 @@ let suite=null; try{suite=JSON.parse(localStorage.getItem('bz_rejoindre'));local
 if(suite&&suite.s&&Date.now()-suite.t<300000){ reprise=Object.assign({direct:1},suite.s); seats=suite.seats.map(src=>({src})); demandes.clear(); for(const i of suite.deja)demandes.add(i); state='lobby'; lstep=3; sel=reprise.mode; pick=0; }
 else if(!window.BZ_NOTUTO&&(window.LITE||!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)))ouvrirTuto(accueil); else accueil();
 
-/* iPhone dans Safari : trois gestes pour jouer en grand. Une page par-dessus le jeu, lisible debout comme couché. */
+/* iPhone : Safari ne laisse pas un jeu passer seul en plein écran. La seule vraie solution est l'icône « Sur l'écran d'accueil ».
+   Depuis Snapchat, Google ou Instagram les boutons de Safari n'existent pas : on le dit avant tout. */
+const IPHONE=/iPhone|iPod/.test(navigator.userAgent);
+const APPLI_TIERCE=/Snapchat|Instagram|FBAN|FBAV|GSA\/|TikTok|musical_ly|BytedanceWebview|CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 function tutoIphone(){
+  if(document.getElementById('tutoip'))return;
   const d=document.createElement('div'); d.id='tutoip';
-  d.innerHTML='<style>#tutoip{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 20%,#3a1016,#0a070c 75%);color:#fff;font:bold 15px "Trebuchet MS",sans-serif;display:flex;overflow:auto;text-align:center;touch-action:pan-y}'
-   +'#tutoip .c{margin:auto;padding:8px 14px;max-width:760px}'
-   +'#tutoip h1{margin:0;font-size:min(19vw,21vh,96px);line-height:1.05;letter-spacing:-2px;background:linear-gradient(100deg,#ff3b2f 20%,#ffd23c 38%,#fff 48%,#ffd23c 58%,#ff3b2f 78%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,80,40,.7));animation:ipop .7s cubic-bezier(.2,2,.4,1),ibrille 2.2s linear infinite}'
-   +'#tutoip h2{margin:2px 0 8px;font-size:min(5vw,5vh,22px);color:#ffd23c}'
-   +'#tutoip ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}'
-   +'#tutoip li{flex:1 1 180px;background:rgba(16,12,22,.94);border:2px solid #ffd23c;border-radius:14px;padding:8px}'
-   +'#tutoip li b{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:13px;background:#a8201a;margin-right:6px}'
-   +'#tutoip li i{display:block;font-style:normal;font-size:26px;margin:4px 0;color:#7fd0ff}'
-   +'#tutoip p{margin:8px 0;font:12px sans-serif;color:#cfc6d6}'
-   +'#tutoip button{font:bold 20px "Trebuchet MS",sans-serif;color:#fff;background:#a8201a;border:3px solid #ffd23c;border-radius:12px;padding:10px 40px}'
-   +'@keyframes ipop{from{transform:scale(3);opacity:0}}@keyframes ibrille{from{background-position:100% 0}to{background-position:-100% 0}}</style>'
-   +'<div class="c"><h1>iPhone</h1><h2>Joue en GRAND avec Safari</h2><ol>'
-   +'<li><b>1</b>Tourne ton téléphone<i>📱 ↻</i></li>'
-   +'<li><b>2</b>Touche l’icône à gauche de l’adresse<i>☰ aA</i></li>'
-   +'<li><b>3</b>Choisis « Masquer la barre d’outils »<i>⛶</i></li></ol>'
-   +'<p>Des onglets restent en haut ? Réglages › Apps › Safari : désactive la barre d’onglets en paysage.</p>'
-   +'<button>C’EST PARTI ▶</button></div>';
+  const partage='<svg width="17" height="20" viewBox="0 0 17 20" style="vertical-align:-4px" fill="none" stroke="#7fd0ff" stroke-width="2"><path d="M5 7H2v12h13V7h-3M8.5 13V2M4.5 5.5l4-4 4 4"/></svg>';
+  const etape=(n,t)=>'<li><b>'+n+'</b><span>'+t+'</span></li>';
+  const corps=navigator.standalone
+    ?'<h2>Tu es déjà en plein écran</h2><p>Tourne ton téléphone pour voir le jeu en grand.</p>'
+    :APPLI_TIERCE
+    ?'<h2>Ouvre d’abord le jeu dans Safari</h2><p>Ici tu es dans une autre application (Snapchat, Google…) : le plein écran y est impossible.</p>'
+      +'<ol>'+etape(1,'Ouvre <em>Safari</em> (la boussole bleue)')+etape(2,'Tape l’adresse :<br><em class="url">bunkzom.itch.io/bunker-zombie</em>')+'</ol>'
+    :'<h2>Le vrai plein écran : une icône du jeu (à faire une seule fois)</h2><ol>'
+      +etape(1,'En bas de Safari, touche <em>•••</em> puis <em>Partager</em> (ou directement '+partage+')')
+      +etape(2,'Fais défiler et touche <em>Sur l’écran d’accueil</em><small>Absent ? « En voir plus » ou « Modifier les actions »</small>')
+      +etape(3,'Laisse <em>Ouvrir comme app web</em> activé, puis <em>Ajouter</em>')
+      +etape(4,'Lance la <em>nouvelle icône</em>, touche <em>Run game</em> et tourne le téléphone')+'</ol>'
+      +'<p class="alt">Sans icône : le bouton à gauche de l’adresse (ou •••) puis « Masquer la barre d’outils ». Il reste une petite barre.</p>'
+      +'<p>Ces boutons sont ceux de Safari, tout en bas : pas ceux dessinés ici.</p>';
+  d.innerHTML='<style>#tutoip{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 20%,#3a1016,#0a070c 75%);color:#fff;font:bold 14px "Trebuchet MS",sans-serif;display:flex;overflow:auto;text-align:center;touch-action:pan-y}'
+   +'#tutoip .c{margin:auto;padding:8px 12px;max-width:760px;box-sizing:border-box;width:100%}'
+   +'#tutoip h1{margin:0;font-size:min(9vw,9vh,40px);line-height:1.1;color:#ff4a3a;text-shadow:0 3px 0 #000,0 0 18px rgba(255,80,40,.7)}'
+   +'#tutoip h2{margin:4px 0 8px;font-size:min(4.6vw,5.6vh,19px);color:#ffd23c}'
+   +'#tutoip ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px}'
+   +'#tutoip li{display:flex;gap:8px;align-items:center;text-align:left;background:rgba(16,12,22,.94);border:2px solid #ffd23c;border-radius:12px;padding:7px 9px}'
+   +'#tutoip li b{flex:none;width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;background:#a8201a}'
+   +'#tutoip em{font-style:normal;color:#7fd0ff}#tutoip em.url{user-select:text;-webkit-user-select:text;font-size:15px}'
+   +'#tutoip small{display:block;font-size:11px;color:#cfc6d6;font-weight:normal}'
+   +'#tutoip p{margin:6px 0;font:12px sans-serif;color:#cfc6d6}#tutoip p.alt{color:#fff}'
+   +'#tutoip button{margin-top:4px;font:bold 18px "Trebuchet MS",sans-serif;color:#fff;background:#a8201a;border:3px solid #ffd23c;border-radius:12px;padding:8px 34px}</style>'
+   +'<div class="c"><h1>iPhone</h1>'+corps+'<button>'+(navigator.standalone?'OK':'JOUER ▶')+'</button></div>';
   document.body.appendChild(d);
-  for(const ev of ['pointerdown','touchstart'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
-  d.querySelector('button').addEventListener('click',()=>{audioStart();d.remove();});
+  for(const ev of ['pointerdown','pointerup','touchstart','touchend','click'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  const ouvert=performance.now();
+  d.querySelector('button').addEventListener('click',()=>{ if(performance.now()-ouvert<400)return; audioStart(); d.remove(); });
 }
-{const u=navigator.userAgent; if(!suite&&!window.APK&&!window.LITE&&!window.BZ_NOTUTO&&!navigator.standalone&&/iPhone|iPod/.test(u)&&!/CriOS|FxiOS|EdgiOS/.test(u))tutoIphone();}
+/* au chargement : seulement dans un vrai Safari ou une appli tierce. Lancé depuis l'icône, l'iPhone n'annonce plus « Safari/ ». */
+if(!suite&&IPHONE&&!window.APK&&!window.LITE&&!window.BZ_NOTUTO&&!navigator.standalone&&(APPLI_TIERCE||/Safari\//.test(navigator.userAgent)))tutoIphone();
 
 (async()=>{
   try{

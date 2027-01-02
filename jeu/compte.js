@@ -150,11 +150,18 @@ function ecranDemande(){
   /* une manette qui arrive en cours de partie peut reprendre un joueur deja la */
   if(demande.arrivee&&W&&i===seats.length-1) W.p.forEach(p=>{ if(p.seat!==undefined&&p.seat!==i&&!p.gone)acts.push(["prendre"+p.seat,"REPRENDRE "+p.name.toUpperCase()+" (ma manette)"]); });
   acts.push(["fs",document.fullscreenElement?"Quitter le plein écran":"⛶  Plein écran"]);
-  const pas=acts.length>5?40:acts.length>4?48:54; box(VW/2-230,212,460,86+acts.length*pas,16,'rgba(10,8,14,.93)','#ffd23c');
-  text(VW/2,226,"JOUEUR "+(i+1),PCOL[i],28); text(VW/2,262,c&&c.pris?PRIS+" : "+c.n:"Avec un compte : XP, niveaux, récompenses et sauvegarde.",c&&c.pris?'#f99':'#cfc6d6',13);
+  /* un panneau sous le logo : qui tu es, puis ce que tu veux faire */
+  const x=38,w=392,sec=acts.length-1, hs=sec>3?28:34, tete=c?84:60, haut=tete+52+sec*(hs+6)+10, y=Math.max(206,VH-haut-10);
+  panneau(x,y,w,haut,PCOL[i]);
+  if(c){const L=niveau(c.xp||0); disc(x+54,y+46,32,32,'rgba(255,255,255,.08)');
+    G.save();G.beginPath();G.arc(x+54,y+46,32,0,7);G.clip();apercu(x+54,y+98,1,tenue(c),0,i,c.n);G.restore(); G.lineWidth=2.5;G.strokeStyle=PCOL[i];G.beginPath();G.arc(x+54,y+46,32,0,7);G.stroke();
+    text(x+100,y+14,c.pris?PRIS+" : "+c.n:c.n,c.pris?'#f99':'#fff',c.pris?13:22,'left'); text(x+100,y+42,"Niveau "+L+"  ·  "+titre(L),'#ffcf4a',13,'left');
+    const a0=xpPour(L),a1=xpPour(L+1),f=clamp(((c.xp||0)-a0)/(a1-a0),0,1); box(x+100,y+64,w-124,8,4,'rgba(255,255,255,.12)'); if(f>.02)box(x+100,y+64,(w-124)*f,8,4,'#ffcf4a');}
+  else { text(x+24,y+12,"BIENVENUE",PCOL[i],22,'left'); text(x+24,y+38,"Un compte garde ton XP et ta partie.",'#a59daf',12,'left'); }
+  if(c)text(x+w-16,y+14,"J"+(i+1),PCOL[i],13,'right');
   if(m.up)demande.sel=(demande.sel+acts.length-1)%acts.length; if(m.dn)demande.sel=(demande.sel+1)%acts.length;
   const ok=(kp.Enter||m.a||kp.Space)?demande.sel:-1;
-  let fait=null; acts.forEach((a,n)=>{if(button(VW/2-200,288+n*pas,400,pas-8,a[1],demande.sel===n)||ok===n)fait=a[0];});
+  let fait=null; acts.forEach((a,n)=>{const by=n?y+tete+52+(n-1)*(hs+6):y+tete; const lb=n===0&&a[0]==='ok'?"▶  CONTINUER":a[1]; if(button(x+18,by,w-36,n?hs:44,lb,demande.sel===n)||ok===n)fait=a[0];});
   if(fsMsg)text(VW/2,VH-52,fsMsg,'#ffd86a',13);
   if(XBOX&&button(16,VH-50,170,34,"Aide console",false)){click.hit=false;ouvrirTuto(()=>demander(i,demande.fin));return;}
   if(fait===null)return;
@@ -195,7 +202,7 @@ function ecranPerso(){
   const touche=button(510,392,300,54,"C'EST PARTI !",perso.ligne===3);
   if(touche||kp.Enter||kp.Space||m.a||m.start||m.back){click.hit=false;kp.Enter=kp.Space=false; if(c.code===undefined)ecrit('bz_invites',invites); else memoriser(c,true); perso.fin();}
 }
-function barre(x,y,w,c){const L=niveau(c.xp||0),a=xpPour(L),b=xpPour(L+1),f=clamp(((c.xp||0)-a)/(b-a),0,1);
+function barreXP(x,y,w,c){const L=niveau(c.xp||0),a=xpPour(L),b=xpPour(L+1),f=clamp(((c.xp||0)-a)/(b-a),0,1);
   box(x,y,w,16,8,'rgba(255,255,255,.14)','rgba(255,255,255,.3)');if(f>0.02)box(x+2,y+2,(w-4)*f,12,6,'#ffd23c','#ffd23c');
   text(x+w/2,y+20,(c.xp||0)+" / "+b+" XP",'#cfc6d6',12);}
 function ecranCompte(){
@@ -212,7 +219,7 @@ function ecranCompte(){
   const ok=(kp.Enter||m.a||kp.Space)?cpSel:-1;
   let fait=null; acts.forEach((a,i)=>{if(button(40,108+i*43,300,38,a[1],cpSel===i)||ok===i)fait=a[0];});
   if(c){const L=niveau(c.xp||0);
-    text(390,104,c.n,'#fff',28,'left'); text(390,138,"Niveau "+L+"  ·  "+titre(L),'#ffd23c',17,'left'); barre(390,164,520,c);
+    text(390,104,c.n,'#fff',28,'left'); text(390,138,"Niveau "+L+"  ·  "+titre(L),'#ffd23c',17,'left'); barreXP(390,164,520,c);
     text(390,202,"Zombies : "+(c.k||0)+"   ·   Meilleure manche : "+(c.best||0)+"   ·   Évasions : "+(c.wins||0),'#e8e0d4',13,'left');
     const d=clamp(PALIERS.findIndex(p=>p[0]>L)-3,0,PALIERS.length-10);
     PALIERS.slice(d,d+10).forEach((p,i)=>{const on=L>=p[0];text(390,230+i*23,(on?"✔ ":"🔒 ")+"Niv. "+p[0]+"  ·  "+p[1],on?'#9f9':'#8f8790',13,'left');});
@@ -432,7 +439,7 @@ function ecranTuto(){
     if(fait){disc(x+w/2,y+284,17,17,'#2fa33a');text(x+w/2,y+273,"✔",'#fff',22);}
     else if(on)text(x+w/2,y+(i===1?292:276),i===1?"Valide avec A, pas en cliquant !":"C'est à toi !",'#ffd23c',14);
   });
-  text(20,VH-30,"Version 73",'#cfc6d6',13,'left');
+  text(20,VH-30,"Version 74",'#cfc6d6',13,'left');
   let fait=null;
   if(etape===2){
     const acts=plein?[["suite","CONTINUER"]]:[["fs","⛶  PLEIN ÉCRAN"],["suite","Continuer en petit"]];

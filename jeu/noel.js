@@ -99,5 +99,5 @@ function titreNoel(){
   G.globalCompositeOperation='source-over';
   bonnet(58,30,1.7,-.3);
   text(40,186,"❄  ÉDITION DE NOËL  ❄",'#ff8a78',15,'left');
-  neige();
+  G.globalAlpha=.3; neige(); G.globalAlpha=1;
 }

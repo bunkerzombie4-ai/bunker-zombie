@@ -261,6 +261,13 @@ function hudStory(){
   if(h.st===1)chip("Hélico dans "+Math.max(1,h.due-W.round)+" manche"+(h.due-W.round>1?"s":""),'#8fe8ff');
   else if(h.st===2)chip("Hélico en approche !",'#8fe8ff');
   else if(h.st===3)chip("Hélico posé : "+Math.ceil(h.t)+" s"+(h.mi!==W.mi?" ("+MAPS[h.mi].name+")":""),'#8fe8ff');
+  /* le narrateur ne sort d'aucune bouche : une ligne discrete, sans cadre */
+  if(W.sub&&NINA[W.sub.k]&&QUI[W.sub.k]==='LE NARRATEUR'){
+    G.font='italic 14px Georgia,"Times New Roman",serif';const L=couper(NINA[W.sub.k],520),top=VH-36-L.length*18-26;
+    const lg=Math.max(110,...L.map(t=>G.measureText(t).width))+34; box(VW/2-lg/2,top,lg,L.length*18+26,14,'rgba(6,4,10,.55)');
+    text(VW/2,top+6,"—  Narrateur  —",'#b9afc4',10);
+    G.font='italic 14px Georgia,"Times New Roman",serif';G.textAlign='center';G.textBaseline='top';G.fillStyle='#efe8f4';L.forEach((t,k)=>G.fillText(t,VW/2,top+21+k*18));
+  } else
   if(W.sub&&NINA[W.sub.k]&&W.sub.k!=='n_N28'&&bulleSub!==W.sub.k){
     G.font='bold 15px "Trebuchet MS",sans-serif';const lines=[""];
     for(const w of NINA[W.sub.k].split(" ")){const t=lines[lines.length-1];if(G.measureText(t+" "+w).width>540&&t)lines.push(w);else lines[lines.length-1]=t?t+" "+w:w;}
